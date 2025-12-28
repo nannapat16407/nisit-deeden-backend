@@ -1,0 +1,33 @@
+package wire
+
+import (
+	"github.com/google/wire"
+
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
+)
+
+var ConfigSet = wire.NewSet(
+	configs.ProvideConfig,
+)
+
+var InfraSet = wire.NewSet(
+	db.ProvidePgxPool,
+	db.ProvideQueries,
+)
+
+var RepositorySet = wire.NewSet(
+	psql.ProvideUserRepository,
+)
+
+var ServiceSet = wire.NewSet(
+	usecases.ProvideUserUseCase,
+)
+
+var HandlerSet = wire.NewSet(
+	rest.ProvideUserHandler,
+	rest.ProvideHandler,
+)
