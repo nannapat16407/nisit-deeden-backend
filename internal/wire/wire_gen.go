@@ -17,11 +17,9 @@ import (
 // Injectors from wire.go:
 
 func InitializeHandler() *rest.Handler {
-	context := ProvideContext()
 	config := configs.ProvideConfig()
-	pool := db.ProvidePgxPool(context, config)
-	queries := db.ProvideQueries(pool)
-	userRepository := psql.ProvideUserRepository(queries)
+	gormDB := db.ProvideGormDB(config)
+	userRepository := psql.ProvideUserRepository(gormDB)
 	userUseCase := usecases.ProvideUserUseCase(userRepository)
 	userHandler := rest.ProvideUserHandler(userUseCase)
 	handler := rest.ProvideHandler(userHandler)

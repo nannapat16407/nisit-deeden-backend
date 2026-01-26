@@ -15,12 +15,12 @@ var ConfigSet = wire.NewSet(
 )
 
 var InfraSet = wire.NewSet(
-	db.ProvidePgxPool,
-	db.ProvideQueries,
+	db.ProvideGormDB,
 )
 
 var RepositorySet = wire.NewSet(
 	psql.ProvideUserRepository,
+	psql.ProvideDepartmentRepository,
 )
 
 var ServiceSet = wire.NewSet(

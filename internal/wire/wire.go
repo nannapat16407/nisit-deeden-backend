@@ -12,7 +12,6 @@ func InitializeHandler() *rest.Handler {
 	wire.Build(
 		ConfigSet,
 		InfraSet,
-		ProvideContext,
 		RepositorySet,
 		ServiceSet,
 		HandlerSet,
