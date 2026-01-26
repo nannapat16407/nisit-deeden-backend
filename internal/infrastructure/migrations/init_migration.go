@@ -1,7 +1,6 @@
 package migrations
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"os"
@@ -11,33 +10,26 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
 	"github.com/iancoleman/strcase"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/gorm"
 )
 
 type Migration struct {
 	Title string
-	Up    func(*pgxpool.Pool) error
-	Down  func(*pgxpool.Pool) error
+	Up    func(*gorm.DB) error
+	Down  func(*gorm.DB) error
 }
 
 var Migrations []*Migration
 
 func MigrateSchema() {
-	ctx := context.Background()
 	cfg := configs.ProvideConfig()
+	gormDB := db.GetGormDB()
 
-	pgPool := db.GetPgPool()
-	if pgPool == nil {
-		panic("pgPool is nil")
+	if gormDB == nil {
+		panic("gormDB is nil")
 	}
 
-	_, err := pgPool.Exec(
-		ctx,
-		fmt.Sprintf(
-			`CREATE SCHEMA IF NOT EXISTS %s;`, cfg.Schema,
-		),
-	)
+	err := gormDB.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s;", cfg.Schema)).Error
 	if err != nil {
 		panic(err)
 	}
@@ -69,122 +61,81 @@ func MakeMigration(migrationFilename *string) {
 
 const migrationTemplate = `
 package migrations
+
 import (
-	"context"
-	"github.com/jackc/pgx/v5/pgxpool"
+    "gorm.io/gorm"
 )
+
 func init() {
-	Migrations = append(Migrations, <migration_name>)
+    Migrations = append(Migrations, <migration_name>)
 }
+
 var <migration_name> = &Migration{
-	Title: "<filename>",
-	Up: func(pgPool *pgxpool.Pool) error {
-		_, err := pgPool.Exec(context.Background(),` + "`" + `
-		` + "`" + `)
-		if err != nil {
-			return err
-		}
-		return nil
-	},
-	Down: func(pgPool *pgxpool.Pool) error {
-		_, err := pgPool.Exec(context.Background(), ` + "`" + `
-		` + "`" + `)
-		if err != nil {
-			return err
-		}
-		return nil
-	},
+    Title: "<filename>",
+    Up: func(db *gorm.DB) error {
+        return db.Exec("").Error
+    },
+    Down: func(db *gorm.DB) error {
+        return db.Exec("").Error
+    },
 }
 `
 
 func MigrateUp() {
-	ctx := context.Background()
-
-	pgPool := db.GetPgPool()
-	if pgPool == nil {
-		panic("pgPool is nil")
+	gormDB := db.GetGormDB()
+	if gormDB == nil {
+		panic("gormDB is nil")
 	}
 
-	_, err := pgPool.Exec(
-		ctx,
-		`CREATE TABLE IF NOT EXISTS migrations (
-			id SERIAL PRIMARY KEY,
-			title VARCHAR(255) NOT NULL,
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-			UNIQUE (title)
-		);`,
-	)
-	if err != nil {
-		if err.Error() == "ERROR: no schema has been selected to create in (SQLSTATE 3F000)" {
-			log.Fatalln("🚨 Schema not found. Please run `go run main.go -migrate:schema` to create schema")
-		}
-		panic(err)
-	}
-
-	migrations, err := pgPool.Query(
-		ctx,
-		`SELECT title FROM migrations ORDER BY title;`,
-	)
+	err := gormDB.Exec(`CREATE TABLE IF NOT EXISTS migrations (
+            id SERIAL PRIMARY KEY,
+            title VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (title)
+        );`).Error
 	if err != nil {
 		panic(err)
 	}
-	defer migrations.Close()
 
-	// executedMigrations := make(map[string]bool)
-	executedMigrations := make(map[string]interface{})
-	for migrations.Next() {
-		var title string
-		if err := migrations.Scan(&title); err != nil {
-			panic(err)
-		}
-		executedMigrations[title] = nil
+	var executedTitles []string
+	err = gormDB.Raw("SELECT title FROM migrations ORDER BY title;").Scan(&executedTitles).Error
+	if err != nil {
+		panic(err)
+	}
+
+	executedMigrations := make(map[string]struct{})
+	for _, title := range executedTitles {
+		executedMigrations[title] = struct{}{}
 	}
 
 	for _, migration := range Migrations {
-		_, exists := executedMigrations[migration.Title]
-		if !exists {
+		if _, exists := executedMigrations[migration.Title]; !exists {
 			log.Printf("🚀 Migrating up %s ...", migration.Title)
-			err := migration.Up(pgPool)
-			if err != nil {
+			
+			tx := gormDB.Begin()
+			
+			if err := migration.Up(tx); err != nil {
+				tx.Rollback()
 				panic(err)
 			}
 
-			args := pgx.NamedArgs{
-				"title": migration.Title,
-			}
-			_, err = pgPool.Exec(
-				ctx,
-				`INSERT INTO migrations (title) VALUES (@title);`,
-				args,
-			)
-			if err != nil {
+			if err := tx.Exec("INSERT INTO migrations (title) VALUES (?);", migration.Title).Error; err != nil {
+				tx.Rollback()
 				panic(err)
 			}
+
+			tx.Commit()
 		}
 	}
 }
 
 func MigrateDown(step int) {
-	ctx := context.Background()
+	gormDB := db.GetGormDB()
 
-	pgPool := db.GetPgPool()
-
-	currentMigrations, err := pgPool.Query(
-		ctx,
-		`SELECT title FROM migrations ORDER BY title DESC;`,
-	)
+	var executedMigrations []string
+	err := gormDB.Raw("SELECT title FROM migrations ORDER BY title DESC;").Scan(&executedMigrations).Error
 	if err != nil {
 		panic(err)
-	}
-	defer currentMigrations.Close()
-
-	executedMigrations := []string{}
-	for currentMigrations.Next() {
-		var title string
-		if err := currentMigrations.Scan(&title); err != nil {
-			panic(err)
-		}
-		executedMigrations = append(executedMigrations, title)
 	}
 
 	if step > len(executedMigrations) {
@@ -195,22 +146,20 @@ func MigrateDown(step int) {
 		for _, migration := range Migrations {
 			if migration.Title == executedMigrations[i] {
 				log.Printf("🔙 Migrating down %s ...", migration.Title)
-				err := migration.Down(pgPool)
-				if err != nil {
+				
+				tx := gormDB.Begin()
+				
+				if err := migration.Down(tx); err != nil {
+					tx.Rollback()
 					panic(err)
 				}
 
-				args := pgx.NamedArgs{
-					"title": migration.Title,
-				}
-				_, err = pgPool.Exec(
-					ctx,
-					`DELETE FROM migrations WHERE title = @title;`,
-					args,
-				)
-				if err != nil {
+				if err := tx.Exec("DELETE FROM migrations WHERE title = ?;", migration.Title).Error; err != nil {
+					tx.Rollback()
 					panic(err)
 				}
+				
+				tx.Commit()
 				break
 			}
 		}
@@ -218,20 +167,16 @@ func MigrateDown(step int) {
 }
 
 func MigrateReset() {
-	ctx := context.Background()
-
-	pgPool := db.GetPgPool()
-	if pgPool == nil {
-		panic("pgPool is nil")
+	gormDB := db.GetGormDB()
+	if gormDB == nil {
+		panic("gormDB is nil")
 	}
 
-	_, err := pgPool.Exec(
-		ctx,
-		fmt.Sprintf(
-			`DROP SCHEMA IF EXISTS %s CASCADE;`,
-			configs.ProvideConfig().Schema,
-		),
-	)
+	err := gormDB.Exec(fmt.Sprintf(
+		"DROP SCHEMA IF EXISTS %s CASCADE;",
+		configs.ProvideConfig().Schema,
+	)).Error
+	
 	if err != nil {
 		panic(err)
 	}

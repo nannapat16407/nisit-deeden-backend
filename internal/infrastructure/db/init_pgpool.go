@@ -1,61 +1,53 @@
 package db
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-func ProvidePgxPool(ctx context.Context, config *configs.Config) *pgxpool.Pool {
+func ProvideGormDB(config *configs.Config) *gorm.DB {
 	var postgresURI string
 
-	// Check for DATABASE_URL environment variable (local development fallback)
 	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
 		postgresURI = databaseURL
 		log.Println("📦 Using DATABASE_URL from environment")
 	} else {
-		// Use config-based connection (Docker or standard config)
 		dbPort := config.PostgresPort
 		if config.UseDocker {
 			dbPort = "5432"
 		}
-		postgresURI = fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s",
+		postgresURI = fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 			config.PostgresHost, dbPort, config.PostgresUser, config.PostgresPassword, config.PostgresDB)
 	}
 
-	connConfig, err := pgxpool.ParseConfig(postgresURI)
+	db, err := gorm.Open(postgres.Open(postgresURI), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Info),
+		SkipDefaultTransaction: true,
+		PrepareStmt:           true,
+	})
+
 	if err != nil {
-		panic(fmt.Errorf("failed to parse database config: %w", err))
+		panic(fmt.Errorf("failed to connect to database via GORM: %w", err))
 	}
 
-	pgxPool, err := pgxpool.NewWithConfig(context.Background(), connConfig)
-	if err != nil {
-		panic(fmt.Errorf("failed to connect to database: %w", err))
-	}
+	sqlDB, _ := db.DB()
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetMaxOpenConns(100)
+	sqlDB.SetConnMaxLifetime(time.Hour)
 
-	// Connection Teardown
-	conn, err := pgxPool.Acquire(ctx)
-	if err != nil {
-		panic(fmt.Errorf("failed to acquire connection: %w", err))
-	}
-	defer conn.Release()
+	log.Println("🫙 Connected to Postgres via GORM")
 
-	if err := conn.Conn().Ping(ctx); err != nil {
-		panic(fmt.Errorf("failed to ping database: %w", err))
-	}
-
-	log.Println("🫙 Connected to Postgres")
-
-	return pgxPool
+	return db
 }
 
-func GetPgPool() *pgxpool.Pool {
-	ctx := context.Background()
+func GetGormDB() *gorm.DB {
 	config := configs.ProvideConfig()
-	pool := ProvidePgxPool(ctx, config)
-	return pool
+	return ProvideGormDB(config)
 }
