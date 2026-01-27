@@ -23,9 +23,9 @@ func ProvideGormDB(config *configs.Config) *gorm.DB {
 		if config.UseDocker {
 			dbPort = "5432"
 		}
-		postgresURI = fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-			config.PostgresHost, dbPort, config.PostgresUser, config.PostgresPassword, config.PostgresDB)
-	}
+		postgresURI = fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable search_path=public TimeZone=Asia/Bangkok",
+            config.PostgresHost, dbPort, config.PostgresUser, config.PostgresPassword, config.PostgresDB)
+    }
 
 	db, err := gorm.Open(postgres.Open(postgresURI), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
