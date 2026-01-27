@@ -2,96 +2,151 @@ package models
 
 import (
 	"time"
+
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 )
 
-// --- User & Organization ---
+// --- Enums ---
+
+type RefType string
+
+const (
+	RefCampus     RefType = "CAMPUS"
+	RefFaculty    RefType = "FACULTY"
+	RefDepartment RefType = "DEPARTMENT"
+)
+
+type RequestStatus string
+
+const (
+	StatusPendingHead      RequestStatus = "PENDING_HEAD"
+	StatusPendingViceDean  RequestStatus = "PENDING_VICEDEAN"
+	StatusPendingDean      RequestStatus = "PENDING_DEAN"
+	StatusPendingSD        RequestStatus = "PENDING_SD"
+	StatusPendingCommittee RequestStatus = "PENDING_COMMITTEE"
+	StatusPendingPresident RequestStatus = "PENDING_PRESIDENT"
+	StatusNeedsDocs        RequestStatus = "NEEDS_DOCS"
+	StatusRejectedHead     RequestStatus = "REJECTED_BY_HEAD"
+	StatusRejectedViceDean RequestStatus = "REJECTED_BY_VICEDEAN"
+	StatusRejectedDean     RequestStatus = "REJECTED_BY_DEAN"
+	StatusRejectedComm     RequestStatus = "REJECTED_BY_COMMITTEE"
+)
+
+// --- Models ---
+
+type Campus struct {
+	CampusID   int    `gorm:"column:campus_id;primaryKey"`
+	CampusName string `gorm:"column:campus_name;not null"`
+}
+
+func (Campus) TableName() string { return "Campus" }
+
+type Period struct {
+	PeriodID     uuid.UUID `gorm:"column:period_id;type:uuid;primaryKey"`
+	AcademicYear int       `gorm:"column:academic_year"`
+	Semester     int       `gorm:"column:semester"`
+	PeriodStart  time.Time `gorm:"column:period_start"`
+	PeriodEnd    time.Time `gorm:"column:period_end"`
+	CampusID     int       `gorm:"column:campus_id"`
+	Campus       Campus    `gorm:"foreignKey:CampusID;references:CampusID"`
+}
+
+func (Period) TableName() string { return "Period" }
+
+type Faculty struct {
+	CampusID    int    `gorm:"column:campus_id;primaryKey"`
+	FacultyID   int    `gorm:"column:faculty_id;primaryKey"`
+	FacultyName string `gorm:"column:faculty_name"`
+	Campus      Campus `gorm:"foreignKey:CampusID;references:CampusID"`
+}
+
+func (Faculty) TableName() string { return "Faculty" }
 
 type Department struct {
-	DepartmentID   uuid.UUID `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	DepartmentName string    `gorm:"type:varchar(100);unique;not null"`
-	Description    string    `gorm:"type:text"`
+	FacultyID      int     `gorm:"column:faculty_id;primaryKey"`
+	DepartmentID   int     `gorm:"column:department_id;primaryKey"`
+	DepartmentName string  `gorm:"column:department_name"`
+	Faculty        Faculty `gorm:"foreignKey:FacultyID;references:FacultyID"`
 }
 
-type DepartmentRole struct {
-	RoleID       uuid.UUID  `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	DepartmentID uuid.UUID  `gorm:"type:uuid;primaryKey"`
-	Department   Department `gorm:"foreignKey:DepartmentID" json:"-"`
-	RoleName     string     `gorm:"type:varchar(255);not null"`
-	IsApprover   bool       `gorm:"default:false"`
+func (Department) TableName() string { return "Department" }
+
+type Role struct {
+	RefType  RefType   `gorm:"column:ref_type;primaryKey"`
+	RefID    int       `gorm:"column:ref_id;primaryKey"`
+	RoleID   uuid.UUID `gorm:"column:role_id;type:uuid;primaryKey"`
+	RoleName string    `gorm:"column:role_name"`
 }
+
+func (Role) TableName() string { return "Role" }
 
 type User struct {
-	UserID                 uuid.UUID      `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	Fname                  string         `gorm:"type:varchar(100);not null"`
-	Lname                  string         `gorm:"type:varchar(100);not null"`
-	Email                  string         `gorm:"type:varchar(255);unique;not null"`
-	PasswordHash           string         `gorm:"type:varchar(255)"`
-	ProfileURL             string         `gorm:"type:varchar(500)"`
-	AssociatedDepartmentID uuid.UUID      `gorm:"type:uuid;not null"`
-	RoleID                 uuid.UUID      `gorm:"type:uuid;not null"`
-    Department             Department     `gorm:"foreignKey:AssociatedDepartmentID"` 
-	Role                   DepartmentRole `gorm:"foreignKey:RoleID,AssociatedDepartmentID;references:RoleID,DepartmentID"`
-	AuthProvider           string         `gorm:"type:varchar(50)"`
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
-	DeletedAt              gorm.DeletedAt `gorm:"index"`
+	UserID       uuid.UUID `gorm:"column:user_id;type:uuid;primaryKey" json:"user_id"`
+	RefType      RefType   `gorm:"column:ref_type;type:ref_type" json:"ref_type"`
+	RoleID       uuid.UUID `gorm:"column:role_id;type:uuid" json:"role_id"`
+	RefID        string    `gorm:"column:ref_id" json:"ref_id"`
+	Username     string    `gorm:"column:username;not null" json:"username"`
+	Password     string    `gorm:"column:password;not null" json:"-"`
+	AuthProvider string    `gorm:"column:auth_provider" json:"auth_provider"`
+	Prefix       string    `gorm:"column:prefix;not null" json:"prefix"`
+	Fname        string    `gorm:"column:fname;not null" json:"fname"`
+	Lname        string    `gorm:"column:lname;not null" json:"lname"`
+	Email        string    `gorm:"column:email;not null" json:"email"`
+	DateOfBirth  time.Time `gorm:"column:date_of_birth;type:date;not null" json:"date_of_birth"`
+	ProfileURL   *string   `gorm:"column:profile_url" json:"profile_url"`
+	Role         Role      `gorm:"foreignKey:RoleID;references:RoleID" json:"role"`
 }
 
-// --- Workflow & Awards ---
+func (User) TableName() string { return "User" }
 
-type AwardType struct {
-	AwardTypeID uuid.UUID `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	AwardName   string    `gorm:"type:varchar(255);not null"`
+type Award struct {
+	CampusID        int       `gorm:"column:campus_id;primaryKey"`
+	AwardID         uuid.UUID `gorm:"column:award_id;type:uuid;primaryKey"`
+	AwardType       string    `gorm:"column:award_type"`
+	AwardName       string    `gorm:"column:award_name"`
+	IsActive        bool      `gorm:"column:is_active"`
+	Description     string    `gorm:"column:description"`
+	TemplateFileURL string    `gorm:"column:template_file_url"`
+	RequirementJSON string    `gorm:"column:requirement_json"`
+	PeriodID        uuid.UUID `gorm:"column:period_id;type:uuid"`
+	Campus          Campus    `gorm:"foreignKey:CampusID;references:CampusID"`
+	Period          Period    `gorm:"foreignKey:PeriodID;references:PeriodID"`
 }
 
-type WorkFlow struct {
-	AwardTypeID uuid.UUID `gorm:"type:uuid;primaryKey"`
-	FlowOrder   int       `gorm:"primaryKey"`
-	FlowName    string    `gorm:"type:varchar(255);not null"`
-}
-
-type WorkFlowApprover struct {
-	AwardTypeID    uuid.UUID `gorm:"type:uuid;primaryKey"`
-	FlowOrder      int       `gorm:"primaryKey"`
-	DepartmentID   uuid.UUID `gorm:"type:uuid;primaryKey"`
-	RoleID         uuid.UUID `gorm:"type:uuid;primaryKey"`
-	NumberApprover int       `gorm:"default:1"`
-}
-
-// --- Request & Documentation ---
+func (Award) TableName() string { return "Award" }
 
 type Request struct {
-	RequestID        uuid.UUID `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	RequestAwardType uuid.UUID `gorm:"type:uuid;not null"`
-	RequestOwner     uuid.UUID `gorm:"type:uuid;not null"`
-	CurrentWorkflow  int       `gorm:"default:0"`
-	IsComplete       bool      `gorm:"default:false"`
-	CreatedAt        time.Time `gorm:"default:now()"`
+	RequestID    uuid.UUID     `gorm:"column:request_id;type:uuid;primaryKey"`
+	CampusID     int           `gorm:"column:campus_id"`
+	Campus       Campus        `gorm:"foreignKey:CampusID;references:CampusID"`
+	RequestOwner uuid.UUID     `gorm:"column:request_owner;type:uuid"`
+	CreatedAt    time.Time     `gorm:"column:created_at"`
+	AwardID      uuid.UUID     `gorm:"column:award_id;type:uuid"`
+	Status       RequestStatus `gorm:"column:status;type:requset_status" json:"status"`
+	Owner        User          `gorm:"foreignKey:RequestOwner;references:UserID"`
+	Award        Award         `gorm:"foreignKey:AwardID;references:AwardID"`
 }
 
-type RequestDocument struct {
-	ReqID          uuid.UUID `gorm:"type:uuid;primaryKey"`
-	ReqDocID       uuid.UUID `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	ReqDocTypeName string    `gorm:"type:varchar(255);not null"`
-	ReqDocFileType string    `gorm:"type:varchar(255);not null"`
-	ReqDocumentURL string    `gorm:"column:req_document"`
+func (Request) TableName() string { return "Request" }
+
+type Attachment struct {
+	RequestID    uuid.UUID `gorm:"column:request_id;type:uuid;primaryKey"`
+	AttachmentID uuid.UUID `gorm:"column:attachment_id;type:uuid;primaryKey"`
+	FileType     string    `gorm:"column:file_type"`
+	FileURL      string    `gorm:"column:file_url"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
 }
 
-type Document struct {
-	AwardTypeID uuid.UUID `gorm:"type:uuid;primaryKey"`
-	FlowOrder   int       `gorm:"primaryKey"`
-	DocTypeID   uuid.UUID `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	DocTypeName string    `gorm:"type:varchar(255);not null"`
-	DocFileType string    `gorm:"type:varchar(255);not null"`
+func (Attachment) TableName() string { return "Attachment" }
+
+type ApproveLog struct {
+	ApproveID  uuid.UUID     `gorm:"column:approve_id;type:uuid;primaryKey"`
+	ApproverID uuid.UUID     `gorm:"column:approver_id;type:uuid"`
+	RequestID  uuid.UUID     `gorm:"column:request_id;type:uuid"`
+	Status     RequestStatus `gorm:"column:status;type:requset_status" json:"status"`
+	Time       time.Time     `gorm:"column:time"`
+	Request    Request       `gorm:"foreignKey:RequestID;references:RequestID"`
+	Approver   User          `gorm:"foreignKey:ApproverID;references:UserID"`
 }
 
-type RequestApproval struct {
-	ReqID                  uuid.UUID `gorm:"type:uuid;primaryKey"`
-	ReqApprovalID          uuid.UUID `gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	ReqApprovalFlow        int       `gorm:"primaryKey"`
-	ReqApprovalStatus      string    `gorm:"type:varchar(255);not null"`
-	ReqApprovalDescription string    `gorm:"type:text"`
-	CreatedAt              time.Time `gorm:"default:now()"`
-}
+func (ApproveLog) TableName() string { return "ApproveLog" }

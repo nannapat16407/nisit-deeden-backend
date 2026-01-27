@@ -1,12 +1,16 @@
 package responses
 
-import "time"
+import (
+	"time"
+
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+)
 
 // AuthResponse represents the authentication response with JWT
 type AuthResponse struct {
-	Token     string    `json:"token"`
-	ExpiresAt time.Time `json:"expires_at"`
-	User      UserInfo  `json:"user"`
+	Token     string      `json:"token"`
+	ExpiresAt time.Time   `json:"expires_at"`
+	User      models.User `json:"user"`
 }
 
 // UserInfo represents user information in responses
