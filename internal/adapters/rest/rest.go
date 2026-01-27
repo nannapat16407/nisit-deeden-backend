@@ -1,13 +1,16 @@
 package rest
 
 type Handler struct {
-	User            *UserHandler
+	User *UserHandler
+	Auth AuthHandler 
 }
 
 func ProvideHandler(
 	user *UserHandler,
+	auth AuthHandler,
 ) *Handler {
 	return &Handler{
-		User:            user,
+		User: user,
+		Auth: auth,
 	}
 }

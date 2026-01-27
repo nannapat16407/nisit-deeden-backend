@@ -11,6 +11,65 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createOAuthUser = `-- name: CreateOAuthUser :one
+INSERT INTO users (
+    email,
+    name,
+    role,
+    google_id,
+    provider,
+    is_oauth_user
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+)
+RETURNING id, email, name, role, google_id, provider, is_oauth_user, created_at, updated_at
+`
+
+type CreateOAuthUserParams struct {
+	Email       string  `json:"email"`
+	Name        string  `json:"name"`
+	Role        string  `json:"role"`
+	GoogleID    *string `json:"googleId"`
+	Provider    *string `json:"provider"`
+	IsOauthUser *bool   `json:"isOauthUser"`
+}
+
+type CreateOAuthUserRow struct {
+	ID          pgtype.UUID        `json:"id"`
+	Email       string             `json:"email"`
+	Name        string             `json:"name"`
+	Role        string             `json:"role"`
+	GoogleID    *string            `json:"googleId"`
+	Provider    *string            `json:"provider"`
+	IsOauthUser *bool              `json:"isOauthUser"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
+}
+
+func (q *Queries) CreateOAuthUser(ctx context.Context, arg CreateOAuthUserParams) (CreateOAuthUserRow, error) {
+	row := q.db.QueryRow(ctx, createOAuthUser,
+		arg.Email,
+		arg.Name,
+		arg.Role,
+		arg.GoogleID,
+		arg.Provider,
+		arg.IsOauthUser,
+	)
+	var i CreateOAuthUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Role,
+		&i.GoogleID,
+		&i.Provider,
+		&i.IsOauthUser,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (
     email,
@@ -24,10 +83,10 @@ RETURNING id, email, name, role, created_at, updated_at
 `
 
 type CreateUserParams struct {
-	Email        string `json:"email"`
-	PasswordHash string `json:"passwordHash"`
-	Name         string `json:"name"`
-	Role         string `json:"role"`
+	Email        string  `json:"email"`
+	PasswordHash *string `json:"passwordHash"`
+	Name         string  `json:"name"`
+	Role         string  `json:"role"`
 }
 
 type CreateUserRow struct {
@@ -59,7 +118,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, name, role, created_at, updated_at
+SELECT id, email, password_hash, name, role, google_id, provider, is_oauth_user, created_at, updated_at
 FROM users
 WHERE email = $1
 `
@@ -73,6 +132,44 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.PasswordHash,
 		&i.Name,
 		&i.Role,
+		&i.GoogleID,
+		&i.Provider,
+		&i.IsOauthUser,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getUserByGoogleId = `-- name: GetUserByGoogleId :one
+SELECT id, email, name, role, google_id, provider, is_oauth_user, created_at, updated_at
+FROM users
+WHERE google_id = $1 AND provider = 'google'
+`
+
+type GetUserByGoogleIdRow struct {
+	ID          pgtype.UUID        `json:"id"`
+	Email       string             `json:"email"`
+	Name        string             `json:"name"`
+	Role        string             `json:"role"`
+	GoogleID    *string            `json:"googleId"`
+	Provider    *string            `json:"provider"`
+	IsOauthUser *bool              `json:"isOauthUser"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
+}
+
+func (q *Queries) GetUserByGoogleId(ctx context.Context, googleID *string) (GetUserByGoogleIdRow, error) {
+	row := q.db.QueryRow(ctx, getUserByGoogleId, googleID)
+	var i GetUserByGoogleIdRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Role,
+		&i.GoogleID,
+		&i.Provider,
+		&i.IsOauthUser,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -80,18 +177,21 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, role, created_at, updated_at
+SELECT id, email, name, role, google_id, provider, is_oauth_user, created_at, updated_at
 FROM users
 WHERE id = $1
 `
 
 type GetUserByIDRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Email     string             `json:"email"`
-	Name      string             `json:"name"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+	ID          pgtype.UUID        `json:"id"`
+	Email       string             `json:"email"`
+	Name        string             `json:"name"`
+	Role        string             `json:"role"`
+	GoogleID    *string            `json:"googleId"`
+	Provider    *string            `json:"provider"`
+	IsOauthUser *bool              `json:"isOauthUser"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error) {
@@ -102,6 +202,9 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDR
 		&i.Email,
 		&i.Name,
 		&i.Role,
+		&i.GoogleID,
+		&i.Provider,
+		&i.IsOauthUser,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -109,7 +212,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDR
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, name, role, created_at, updated_at
+SELECT id, email, name, role, google_id, provider, is_oauth_user, created_at, updated_at
 FROM users
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
@@ -121,12 +224,15 @@ type ListUsersParams struct {
 }
 
 type ListUsersRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Email     string             `json:"email"`
-	Name      string             `json:"name"`
-	Role      string             `json:"role"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+	ID          pgtype.UUID        `json:"id"`
+	Email       string             `json:"email"`
+	Name        string             `json:"name"`
+	Role        string             `json:"role"`
+	GoogleID    *string            `json:"googleId"`
+	Provider    *string            `json:"provider"`
+	IsOauthUser *bool              `json:"isOauthUser"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
 }
 
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
@@ -143,6 +249,9 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 			&i.Email,
 			&i.Name,
 			&i.Role,
+			&i.GoogleID,
+			&i.Provider,
+			&i.IsOauthUser,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -154,4 +263,30 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateUserGoogleId = `-- name: UpdateUserGoogleId :exec
+UPDATE users
+SET google_id = $2,
+    provider = $3,
+    is_oauth_user = $4,
+    updated_at = now()
+WHERE id = $1
+`
+
+type UpdateUserGoogleIdParams struct {
+	ID          pgtype.UUID `json:"id"`
+	GoogleID    *string     `json:"googleId"`
+	Provider    *string     `json:"provider"`
+	IsOauthUser *bool       `json:"isOauthUser"`
+}
+
+func (q *Queries) UpdateUserGoogleId(ctx context.Context, arg UpdateUserGoogleIdParams) error {
+	_, err := q.db.Exec(ctx, updateUserGoogleId,
+		arg.ID,
+		arg.GoogleID,
+		arg.Provider,
+		arg.IsOauthUser,
+	)
+	return err
 }

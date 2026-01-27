@@ -11,9 +11,12 @@ import (
 type User struct {
 	ID           pgtype.UUID        `json:"id"`
 	Email        string             `json:"email"`
-	PasswordHash string             `json:"passwordHash"`
+	PasswordHash *string            `json:"passwordHash"`
 	Name         string             `json:"name"`
 	Role         string             `json:"role"`
+	GoogleID     *string            `json:"googleId"`
+	Provider     *string            `json:"provider"`
+	IsOauthUser  *bool              `json:"isOauthUser"`
 	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt    pgtype.Timestamptz `json:"updatedAt"`
 }

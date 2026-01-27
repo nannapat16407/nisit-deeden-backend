@@ -11,10 +11,13 @@ import (
 )
 
 type Querier interface {
+	CreateOAuthUser(ctx context.Context, arg CreateOAuthUserParams) (CreateOAuthUserRow, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserByGoogleId(ctx context.Context, googleID *string) (GetUserByGoogleIdRow, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error)
+	UpdateUserGoogleId(ctx context.Context, arg UpdateUserGoogleIdParams) error
 }
 
 var _ Querier = (*Queries)(nil)

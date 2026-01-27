@@ -23,10 +23,14 @@ func main() {
 	// Cors config
 	app.Use(cors.New(cors.Config{
 		AllowMethods: "GET,POST,PUT,DELETE,PATCH",
-		AllowOrigins: "*",
+		AllowOrigins:  cfg.FrontendURL,
+		AllowHeaders: "Origin, Content-Type, Accept, Authorization, Cookie, Set-Cookie",
+		AllowCredentials: true,
+		ExposeHeaders:    "Set-Cookie",
+		MaxAge:           86400, // 24 hours
 	}))
 
-	router.RegisterApiRouter(app, handler)
+	router.RegisterApiRouter(app, handler, cfg)
 
 	// Debug route to see all routes
 	app.Get("/__routes", func(c *fiber.Ctx) error {

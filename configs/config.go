@@ -19,7 +19,7 @@ type Config struct {
 	BucketName       string `mapstructure:"AWS_S3_BUCKET_NAME"`
 	AWS_ACCESS_KEY_ID 	 string `mapstructure:"AWS_ACCESS_KEY_ID"`
 	AWS_SECRET_ACCESS_KEY string `mapstructure:"AWS_SECRET_ACCESS_KEY"`
-	FRONTEND_URL string `mapstructure:"FRONTEND_URL"`
+	FrontendURL          string `mapstructure:"FRONTEND_URL"`
 
 	// JWT Configuration
 	JWTSecret     string `mapstructure:"JWT_SECRET"`

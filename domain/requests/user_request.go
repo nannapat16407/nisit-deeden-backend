@@ -20,3 +20,10 @@ type AdminUpdateUserRequest struct {
 	AuthProvider           string    `json:"auth_provider"`
 	ProfileURL             string    `json:"profile_url"`
 }
+
+type OauthGoogleRequest struct {
+	AccessToken string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	Scopes       []string `json:"scopes"`
+	Expiry       int64    `json:"expiry"`
+}

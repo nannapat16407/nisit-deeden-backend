@@ -2,8 +2,8 @@ package main
 
 import (
 	"log"
-	"os"
 
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/wire"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/router"
 	"github.com/gofiber/fiber/v2"
@@ -11,9 +11,11 @@ import (
 )
 
 func main() {
+	// Load configuration
+	config := configs.ProvideConfig()
+
 	// Initialize handler via Wire DI
 	handler := wire.InitializeHandler()
-
 
 	// Initialize Fiber server
 	app := fiber.New(fiber.Config{
@@ -21,19 +23,23 @@ func main() {
 		CaseSensitive: false,
 	})
 
-	// CORS middleware
+	// CORS middleware - allow frontend URL from config
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*",
-		AllowMethods: "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
+		AllowOrigins:     config.FrontendURL, // e.g., "http://localhost:3000"
+		AllowMethods:     "GET,POST,PATCH,PUT,DELETE,OPTIONS",
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, Cookie, Set-Cookie",
+		AllowCredentials: true, // Allow cookies
+		ExposeHeaders:    "Set-Cookie",
+		MaxAge:           86400, // 24 hours
 	}))
+
 	// Register API routes
-	router.RegisterApiRouter(app, handler)
+	router.RegisterApiRouter(app, handler, config)
 
 	// Determine port
-	port := os.Getenv("PORT")
+	port := config.Port
 	if port == "" {
-		port = "8000"
+		port = "8008"
 	}
 
 	// Start server

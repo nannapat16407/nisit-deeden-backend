@@ -18,3 +18,4 @@ func JwtMiddleware(jwtSecret string) func(*fiber.Ctx) error {
 		},
 	})
 }
+
