@@ -4,10 +4,12 @@ go 1.25.1
 
 require (
 	github.com/gofiber/fiber/v2 v2.52.10
+	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/google/wire v0.7.0
 	github.com/iancoleman/strcase v0.3.0
-	github.com/jackc/pgx/v5 v5.8.0
 	github.com/spf13/viper v1.21.0
+	golang.org/x/crypto v0.31.0
+	golang.org/x/oauth2 v0.34.0
 	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.1
 )
@@ -15,17 +17,9 @@ require (
 require (
 	cloud.google.com/go/compute/metadata v0.3.0 // indirect
 	github.com/MicahParks/keyfunc/v2 v2.1.0 // indirect
-	github.com/fasthttp/session/v2 v2.2.4 // indirect
-	github.com/gofiber/session/v2 v2.0.2 // indirect
-	github.com/golang-jwt/jwt/v5 v5.3.0 // indirect
+	github.com/jackc/pgx/v5 v5.8.0 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
-	github.com/philhofer/fwd v1.1.3-0.20240916144458-20a13a1f6b7c // indirect
-	github.com/savsgio/dictpool v0.0.0-20200914121634-61efc2e36e16 // indirect
-	github.com/savsgio/gotils v0.0.0-20200909101946-939aa3fc74fb // indirect
-	github.com/tinylib/msgp v1.2.5 // indirect
-	golang.org/x/crypto v0.42.0 // indirect
-	golang.org/x/oauth2 v0.34.0 // indirect
 )
 
 require (
