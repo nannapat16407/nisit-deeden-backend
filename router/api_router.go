@@ -3,13 +3,15 @@ package router
 import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
     "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"    "github.com/gofiber/fiber/v2"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"    
+	"github.com/gofiber/fiber/v2"
 )
 
 func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Config) {
 	// Create cookie encryptor for middleware
 	encryptor := middlewares.NewCookieEncryptor(config.JWTSecret)
 
+	api := app.Group("/api")
 	
 	// Health check
 	api.Get("/", func(c *fiber.Ctx) error {
@@ -17,7 +19,6 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 			"success": true,
 		})
 	})
-	api := app.Group("/api")
 	
     admin := api.Group("/admin")
     {

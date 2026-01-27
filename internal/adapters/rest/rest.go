@@ -7,10 +7,10 @@ type Handler struct {
 
 func ProvideHandler(
 	user *UserHandler,
-	auth AuthHandler,
+	// auth AuthHandler,
 ) *Handler {
 	return &Handler{
 		User: user,
-		Auth: auth,
+		// Auth: auth,
 	}
 }

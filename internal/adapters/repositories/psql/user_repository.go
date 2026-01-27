@@ -6,6 +6,7 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db/dbmodel"
 )
 
 type UserRepository struct {
@@ -75,4 +76,10 @@ func (r *UserRepository) AdminUpdateUser(ctx context.Context, user *models.User)
 // AdminDeleteUser (Soft Delete)
 func (r *UserRepository) AdminDeleteUser(ctx context.Context, id uuid.UUID) error {
     return r.db.WithContext(ctx).Delete(&models.User{}, "user_id = ?", id).Error
+}
+
+func (r *UserRepository) CreateOAuthUser(ctx context.Context, arg dbmodel.CreateOAuthUserParams) (dbmodel.CreateOAuthUserRow, error) {
+	var user dbmodel.CreateOAuthUserRow
+	err := r.db.WithContext(ctx).Table("users").Select("id, email, google_id, provider").Create(&user).Error
+	return user, err
 }

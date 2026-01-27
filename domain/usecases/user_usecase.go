@@ -45,6 +45,8 @@ func (u *UserUseCase) AdminUpdateUser(ctx context.Context, user *models.User) er
 func (u *UserUseCase) AdminDeleteUser(ctx context.Context, id uuid.UUID) error {
     return u.repo.AdminDeleteUser(ctx, id)
 }
+
+
 // func (u *UserUseCase) CreateUser(arg psql.CreateUserParams) (psql.CreateUserRow, error) {}
 
 // func (u *UserUseCase) GetUserByID(id string) (psql.GetUserByIDRow, error) {}
