@@ -1,0 +1,29 @@
+package psql
+
+import (
+	"context"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"gorm.io/gorm"
+)
+
+type SDRepository struct {
+	db *gorm.DB
+}
+
+func ProvideSDRepository(db *gorm.DB) *SDRepository {
+	return &SDRepository{db: db}
+}
+
+func (r *SDRepository) SavePeriod(ctx context.Context, period *models.Period) error {
+	return r.db.WithContext(ctx).Create(period).Error
+}
+
+func (r *SDRepository) FindAllPeriods(ctx context.Context) ([]*models.Period, error) {
+	var periods []*models.Period
+	err := r.db.WithContext(ctx).Preload("Campus").Find(&periods).Error
+	return periods, err
+}
+
+func (r *SDRepository) SaveAward(ctx context.Context, award *models.Award) error {
+	return r.db.WithContext(ctx).Create(award).Error
+}
