@@ -20,18 +20,22 @@ var InfraSet = wire.NewSet(
 )
 
 var RepositorySet = wire.NewSet(
-	psql.ProvideUserRepository,
-	psql.ProvideDepartmentRepository,
-	wire.Bind(new(repositories.UserRepository), new(*psql.UserRepository)),
+    psql.ProvideUserRepository,
+    psql.ProvideDepartmentRepository,
+    psql.ProvideSDRepository,
+    wire.Bind(new(repositories.UserRepository), new(*psql.UserRepository)),
+    wire.Bind(new(repositories.SDRepository), new(*psql.SDRepository)),
 )
 
 var ServiceSet = wire.NewSet(
-	usecases.ProvideUserUseCase,
-	usecases.ProvideAuthUseCase,
+    usecases.ProvideUserUseCase,
+    usecases.ProvideAuthUseCase,
+    usecases.ProvideSDUseCase,
 )
 
 var HandlerSet = wire.NewSet(
-	rest.ProvideUserHandler,
-	rest.ProvideAuthHandler,
-	rest.ProvideHandler,
+    rest.ProvideUserHandler,
+    rest.ProvideAuthHandler,
+    rest.ProvideSDHandler,
+    rest.ProvideHandler,
 )

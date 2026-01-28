@@ -36,6 +36,14 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		})
 	})
 
+	// SD
+	sd := api.Group("/sd")
+	{
+		sd.Post("/periods", handler.SD.AdminCreatePeriod)
+		sd.Get("/periods", handler.SD.AdminGetAllPeriods)
+		sd.Post("/awards", handler.SD.AdminCreateAward)
+	}
+
 	// ============================================
 	// OAuth Authentication Routes
 	// ============================================
