@@ -43,6 +43,20 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Get("/periods", handler.SD.AdminGetAllPeriods)
 		sd.Post("/awards", handler.SD.AdminCreateAward)
 	}
+	
+	// Student
+	student := api.Group("/student")
+	{
+		student.Get("/awards", handler.Student.GetAwards)
+		student.Post("/apply", handler.Student.CreateApplication)
+		student.Get("/my-requests", handler.Student.GetMyRequests)
+	}
+
+	// Department Head
+	deptHead := api.Group("/department-head")
+	{
+		deptHead.Get("/requests", handler.DepartmentHead.GetRequests)
+	}
 
 	// ============================================
 	// OAuth Authentication Routes
