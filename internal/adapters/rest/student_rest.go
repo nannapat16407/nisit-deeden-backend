@@ -37,11 +37,20 @@ func (h *StudentHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
 
 // GET /api/student/awards
 func (h *StudentHandler) GetAwards(c *fiber.Ctx) error {
-	awards, err := h.useCase.GetAvailableAwards(c.Context())
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-	return c.JSON(fiber.Map{"data": awards})
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    awards, err := h.useCase.GetAvailableAwards(c.Context(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "Fetched available awards for your campus",
+        "data":    awards,
+    })
 }
 
 // POST /api/student/apply

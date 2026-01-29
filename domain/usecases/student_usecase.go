@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
@@ -12,14 +13,27 @@ import (
 
 type StudentUseCase struct {
 	repo repositories.StudentRepository
+	userRepo repositories.UserRepository
 }
 
-func ProvideStudentUseCase(repo repositories.StudentRepository) *StudentUseCase {
-	return &StudentUseCase{repo: repo}
+func ProvideStudentUseCase(repo repositories.StudentRepository, userRepo repositories.UserRepository) *StudentUseCase {
+	return &StudentUseCase{repo: repo, userRepo: userRepo}
 }
 
-func (u *StudentUseCase) GetAvailableAwards(ctx context.Context) ([]*models.Award, error) {
-	return u.repo.FindAllActiveAwards(ctx)
+func (u *StudentUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([]*models.Award, error) {
+	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	deptID, _ := strconv.Atoi(user.RefID)
+
+	campusID, err := u.repo.GetStudentCampusID(ctx, deptID)
+	if err != nil {
+		return nil, err
+	}
+
+	return u.repo.FindAwardsByCampus(ctx, campusID)
 }
 
 func (u *StudentUseCase) SubmitApplication(ctx context.Context, userID uuid.UUID, req requests.CreateApplicationRequest) (*models.Request, error) {
