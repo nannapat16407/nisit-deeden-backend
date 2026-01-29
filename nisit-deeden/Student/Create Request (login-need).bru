@@ -1,0 +1,23 @@
+meta {
+  name: Create Request (login-need)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/student/apply
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "campus_id": 1,
+      "award_id": "2868b7e3-f929-46e9-a1b0-ab7e6e9cf45c" 
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

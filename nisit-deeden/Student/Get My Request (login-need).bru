@@ -1,0 +1,16 @@
+meta {
+  name: Get My Request (login-need)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}/student/my-requests
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

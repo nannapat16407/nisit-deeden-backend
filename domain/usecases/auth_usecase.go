@@ -34,23 +34,27 @@ func ProvideAuthUseCase(config *configs.Config, userRepo *psql.UserRepository) *
 	}
 
 	return &AuthUseCase{
-		config:      config,
-		userRepo:    userRepo,
-		oauthConfig: oauthConfig,
+		config:        config,
+		userRepo:      userRepo,
+		oauthConfig:   oauthConfig,
 		jwtExpiration: jwtExpiration,
 	}
 }
 
 func (u *AuthUseCase) HandleGoogleCallback(ctx context.Context, code string) (*responses.AuthResponse, error) {
 	token, err := u.oauthConfig.Exchange(ctx, code)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 
 	googleUser, err := u.fetchGoogleUserInfo(ctx, token)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 
 	user, err := u.userRepo.FindByEmail(ctx, googleUser.Email)
 	if err != nil {
-		profilePic := googleUser.Picture 
+		profilePic := googleUser.Picture
 
 		user = &models.User{
 			UserID:       uuid.New(),
@@ -66,7 +70,7 @@ func (u *AuthUseCase) HandleGoogleCallback(ctx context.Context, code string) (*r
 			RefType:      models.RefCampus,
 			RefID:        "1",
 		}
-		
+
 		if err := u.userRepo.Create(ctx, user); err != nil {
 			return nil, err
 		}
@@ -75,24 +79,30 @@ func (u *AuthUseCase) HandleGoogleCallback(ctx context.Context, code string) (*r
 	return u.buildAuthResponse(user)
 }
 
-func (u *AuthUseCase) GetUserInfo(ctx context.Context, userID uuid.UUID) (*models.User, error) {
-	return u.userRepo.AdminGetUserByID(ctx, userID)
+func (u *AuthUseCase) GetUserInfo(ctx context.Context, userID uuid.UUID) (*responses.UserInfo, error) {
+	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return u.toResponseUser(user), nil
 }
 
 func (u *AuthUseCase) buildAuthResponse(user *models.User) (*responses.AuthResponse, error) {
 	jwtToken, _ := middlewares.GenerateJWT(user.UserID.String(), user.Email, user.Fname, "user", user.AuthProvider, u.config.JWTSecret, u.config.JWTIssuer, u.jwtExpiration)
-	
+
 	return &responses.AuthResponse{
 		Token:     jwtToken,
 		ExpiresAt: time.Now().Add(u.jwtExpiration),
-		User:      *user,
+		User:      u.toResponseUser(user),
 	}, nil
 }
 
 func (u *AuthUseCase) fetchGoogleUserInfo(ctx context.Context, token *oauth2.Token) (*requests.GoogleUserInfo, error) {
 	client := u.oauthConfig.Client(ctx, token)
 	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	defer resp.Body.Close()
 
 	var userInfo requests.GoogleUserInfo
@@ -101,4 +111,18 @@ func (u *AuthUseCase) fetchGoogleUserInfo(ctx context.Context, token *oauth2.Tok
 }
 func (u *AuthUseCase) GetGoogleAuthURL(state string) string {
 	return u.oauthConfig.AuthCodeURL(state, oauth2.AccessTypeOffline)
+}
+
+func (u *AuthUseCase) toResponseUser(user *models.User) *responses.UserInfo {
+	return &responses.UserInfo{
+		ID:        user.UserID.String(),
+		Email:     user.Email,
+		FirstName: user.Fname,
+		LastName:  user.Lname,
+		Role:      user.Role.RoleName,
+		Provider:  user.AuthProvider,
+		IsOAuth:   user.AuthProvider == "Google",
+		CreatedAt: time.Now(), 
+		UpdatedAt: time.Now(),
+	}
 }
