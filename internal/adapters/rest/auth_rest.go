@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"log"
+
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"
@@ -62,6 +64,8 @@ func (h *AuthHandler) Callback(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Redirect(h.config.FrontendURL+"/login?error=auth_failed")
 	}
+
+	log.Printf("🔑 RAW JWT TOKEN: %s", authResponse.Token)
 
 	if err := middlewares.SetAuthCookie(c, authResponse.Token, h.encryptor); err != nil {
 		return c.Redirect(h.config.FrontendURL+"/login?error=cookie_failed")
