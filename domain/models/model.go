@@ -42,13 +42,13 @@ type Campus struct {
 func (Campus) TableName() string { return "Campus" }
 
 type Period struct {
-	PeriodID     uuid.UUID `gorm:"column:period_id;type:uuid;primaryKey"`
-	AcademicYear int       `gorm:"column:academic_year"`
-	Semester     int       `gorm:"column:semester"`
-	PeriodStart  time.Time `gorm:"column:period_start"`
-	PeriodEnd    time.Time `gorm:"column:period_end"`
-	CampusID     int       `gorm:"column:campus_id"`
-	Campus       Campus    `gorm:"foreignKey:CampusID;references:CampusID"`
+	PeriodID     uuid.UUID `gorm:"column:period_id;type:uuid;primaryKey" json:"period_id"`
+	AcademicYear int       `gorm:"column:academic_year" json:"academic_year"`
+	Semester     int       `gorm:"column:semester" json:"semester"`
+	PeriodStart  time.Time `gorm:"column:period_start" json:"period_start"`
+	PeriodEnd    time.Time `gorm:"column:period_end" json:"period_end"`
+	CampusID     int       `gorm:"column:campus_id" json:"campus_id"`
+	Campus       Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
 }
 
 func (Period) TableName() string { return "Period" }
@@ -100,17 +100,17 @@ type User struct {
 func (User) TableName() string { return "User" }
 
 type Award struct {
-	CampusID        int       `gorm:"column:campus_id;primaryKey"`
-	AwardID         uuid.UUID `gorm:"column:award_id;type:uuid;primaryKey"`
-	AwardType       string    `gorm:"column:award_type"`
-	AwardName       string    `gorm:"column:award_name"`
-	IsActive        bool      `gorm:"column:is_active"`
-	Description     string    `gorm:"column:description"`
-	TemplateFileURL string    `gorm:"column:template_file_url"`
-	RequirementJSON string    `gorm:"column:requirement_json"`
-	PeriodID        uuid.UUID `gorm:"column:period_id;type:uuid"`
-	Campus          Campus    `gorm:"foreignKey:CampusID;references:CampusID"`
-	Period          Period    `gorm:"foreignKey:PeriodID;references:PeriodID"`
+	CampusID        int       `gorm:"column:campus_id;primaryKey" json:"campus_id"`
+	AwardID         uuid.UUID `gorm:"column:award_id;type:uuid;primaryKey" json:"award_id"`
+	AwardType       string    `gorm:"column:award_type" json:"award_type"`
+	AwardName       string    `gorm:"column:award_name" json:"award_name"`
+	IsActive        bool      `gorm:"column:is_active" json:"is_active"`
+	Description     string    `gorm:"column:description" json:"description"`
+	TemplateFileURL string    `gorm:"column:template_file_url" json:"template_file_url"`
+	RequirementJSON string    `gorm:"column:requirement_json" json:"requirement_json"`
+	PeriodID        uuid.UUID `gorm:"column:period_id;type:uuid" json:"period_id"`
+	Campus          Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
+	Period          Period    `gorm:"foreignKey:PeriodID;references:PeriodID" json:"period"`
 }
 
 func (Award) TableName() string { return "Award" }

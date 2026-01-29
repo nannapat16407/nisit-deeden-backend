@@ -88,7 +88,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 5. ROLES (Create for each level)
 	roleMap := make(map[string]uuid.UUID)
-	roleNames := []string{"STUDENT", "DEPARTMENT_HEAD", "VICE_DEAN", "DEAN", "SD_STAFF", "COMMITTEE", "PRESIDENT"}
+	roleNames := []string{"STUDENT", "DEPARTMENT_HEAD", "VICE_DEAN", "DEAN", "SD_STAFF", "COMMITTEE", "PRESIDENT", "ADMIN"}
 	for _, name := range roleNames {
 		id := uuid.New()
 		db.Create(&models.Role{RoleID: id, RoleName: name, RefType: models.RefCampus, RefID: 1})
@@ -112,7 +112,48 @@ func runMassiveSeed(db *gorm.DB) {
 		awardIDs = append(awardIDs, id)
 	}
 
-	// 7. STAFF USERS (Heads per Dept)
+	// 7. SPECIFIC TEST USERS
+	// 7.1 Student (pachara.pro@ku.th)
+	db.Create(&models.User{
+		UserID:      uuid.New(),
+		Username:    "b6410500000",
+		Email:       "pachara.pro@ku.th",
+		Prefix:      "นาย",
+		Fname:       "Pachara",
+		Lname:       "Pro",
+		RefType:     models.RefDepartment,
+		RefID:       "101", // Computer Engineering
+		RoleID:      roleMap["SD_STAFF"],
+		DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
+	})
+
+	// 7.2 Admin & SD (sd@ku.th)
+	db.Create(&models.User{
+		UserID:   uuid.New(),
+		Username: "sd_admin",
+		Email:    "sd@ku.th",
+		Prefix:   "เจ้าหน้าที่",
+		Fname:    "SD",
+		Lname:    "Admin",
+		RefType:  models.RefCampus,
+		RefID:    "1",
+		RoleID:   roleMap["SD_STAFF"],
+	})
+
+	// 7.3 Department Head (head@ku.th)
+	db.Create(&models.User{
+		UserID:   uuid.New(),
+		Username: "head_cpe",
+		Email:    "head@ku.th",
+		Prefix:   "ผศ.ดร.",
+		Fname:    "Head",
+		Lname:    "CPE",
+		RefType:  models.RefDepartment,
+		RefID:    "101", // Computer Engineering
+		RoleID:   roleMap["DEPARTMENT_HEAD"],
+	})
+
+	// 8. STAFF USERS (Heads per Dept)
 	for _, dID := range deptIDs {
 		db.Create(&models.User{
 			UserID:   uuid.New(),
@@ -127,7 +168,7 @@ func runMassiveSeed(db *gorm.DB) {
 		})
 	}
 
-	// 8. MASSIVE STUDENTS & REQUESTS
+	// 9. MASSIVE STUDENTS & REQUESTS
 	firstNames := []string{"สมชาย", "สมหญิง", "ธนา", "รัตนา", "ปกรณ์", "วรัญญา", "ชัยพล", "นภัสสร", "กิตติ", "สิรินธร"}
 	lastNames := []string{"ใจดี", "มุ่งมั่น", "รักเรียน", "แสงทอง", "วิจิตร", "พานิช", "พงษ์ไทย", "คงกระพัน"}
 
@@ -135,7 +176,7 @@ func runMassiveSeed(db *gorm.DB) {
 	for i := 1; i <= 100; i++ {
 		studentID := uuid.New()
 		randomDept := deptIDs[rand.Intn(len(deptIDs))]
-		
+
 		student := models.User{
 			UserID:      studentID,
 			Username:    fmt.Sprintf("b%d", 66000000+i),
@@ -152,11 +193,11 @@ func runMassiveSeed(db *gorm.DB) {
 
 		if rand.Float32() < 0.7 {
 			statusList := []models.RequestStatus{
-				models.StatusPendingHead, models.StatusPendingViceDean, 
-				models.StatusPendingSD, models.StatusNeedsDocs, 
+				models.StatusPendingHead, models.StatusPendingViceDean,
+				models.StatusPendingSD, models.StatusNeedsDocs,
 				models.StatusRejectedHead,
 			}
-			
+
 			requestID := uuid.New()
 			db.Create(&models.Request{
 				RequestID:    requestID,
