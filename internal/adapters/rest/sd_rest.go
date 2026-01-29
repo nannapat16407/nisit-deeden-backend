@@ -1,9 +1,10 @@
 package rest
 
 import (
-    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
-    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
-    "github.com/gofiber/fiber/v2"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 )
 
 type SDHandler struct {
@@ -59,4 +60,60 @@ func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
         "message": "Award created successfully",
         "data":    award,
     })
+}
+
+// PUT /api/sd/periods/:id
+func (h *SDHandler) AdminUpdatePeriod(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
+    }
+    var req requests.UpdatePeriodRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid body"})
+    }
+    if err := h.useCase.AdminUpdatePeriod(c.Context(), id, req); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "Period updated successfully"})
+}
+
+// DELETE /api/sd/periods/:id
+func (h *SDHandler) AdminDeletePeriod(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
+    }
+    if err := h.useCase.AdminDeletePeriod(c.Context(), id); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.Status(204).JSON(nil)
+}
+
+// PUT /api/sd/awards/:id
+func (h *SDHandler) AdminUpdateAward(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
+    }
+    var req requests.UpdateAwardRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid body"})
+    }
+    if err := h.useCase.AdminUpdateAward(c.Context(), id, req); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "Award updated successfully"})
+}
+
+// DELETE /api/sd/awards/:id
+func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
+    }
+    if err := h.useCase.AdminDeleteAward(c.Context(), id); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.Status(204).JSON(nil)
 }

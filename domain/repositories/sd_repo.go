@@ -2,11 +2,18 @@ package repositories
 
 import (
 	"context"
+
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/google/uuid"
 )
 
 type SDRepository interface {
 	SavePeriod(ctx context.Context, period *models.Period) error
 	FindAllPeriods(ctx context.Context) ([]*models.Period, error)
 	SaveAward(ctx context.Context, award *models.Award) error
+
+	UpdatePeriod(ctx context.Context, id uuid.UUID, period *models.Period) error
+    DeletePeriod(ctx context.Context, id uuid.UUID) error
+    UpdateAward(ctx context.Context, id uuid.UUID, award *models.Award) error
+    DeleteAward(ctx context.Context, id uuid.UUID) error
 }
