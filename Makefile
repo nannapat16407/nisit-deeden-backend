@@ -55,3 +55,9 @@ run-dev:
 
 run-dev-attach:
 	DATABASE_URL="postgres://postgres:postgres@localhost:5433/web?sslmode=disable" go run ./cmd/api
+
+seed:
+	docker compose exec api go run cmd/seeder/main.go
+
+seed-reset:
+	docker compose exec api go run cmd/seeder/main.go -reset-only
