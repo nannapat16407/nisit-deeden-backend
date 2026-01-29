@@ -277,6 +277,7 @@ func OptionalAuthMiddleware(jwtSecret string, encryptor *CookieEncryptor) fiber.
 		if tokenString != "" {
 			if claims, err := ValidateJWT(tokenString, jwtSecret); err == nil {
 				c.Locals("user", claims)
+				c.Locals("user_id", claims.UserID)
 			}
 		}
 
@@ -319,7 +320,8 @@ func RequiredAuthMiddleware(jwtSecret string, encryptor *CookieEncryptor) fiber.
 			})
 		}
 
-		c.Locals("user", claims)
+        c.Locals("user", claims) 
+        c.Locals("user_id", claims.UserID)
 		return c.Next()
 	}
 }
