@@ -39,6 +39,12 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	// Required Auth
 	protected := api.Group("")
 	protected.Use(middlewares.RequiredAuthMiddleware(config.JWTSecret, encryptor))
+
+	// Request Review Routes
+	protected.Patch("/department-head/requests/:id/review", handler.Request.Review)
+	protected.Patch("/vice-dean/requests/:id/review", handler.Request.Review)
+	protected.Patch("/dean/requests/:id/review", handler.Request.Review)
+	
 	// Student Routes
 	student := protected.Group("/student")
 	{
