@@ -10,4 +10,5 @@ import (
 type RequestRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Request, error)
 	UpdateStatusWithLog(ctx context.Context, requestID uuid.UUID, newStatus models.RequestStatus, approverID uuid.UUID) error
+	GetByFacultyID(ctx context.Context, facultyID int, status models.RequestStatus) ([]*models.Request, error)
 }

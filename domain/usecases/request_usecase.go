@@ -3,6 +3,7 @@ package usecases
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
@@ -43,4 +44,28 @@ func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, re
     }
 
     return u.repo.UpdateStatusWithLog(ctx, requestID, nextStatus, userID)
+}
+
+func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]*models.Request, error) {
+    user, err := u.userRepo.AdminGetUserByID(ctx, viceDeanID)
+    if err != nil || user.RefType != models.RefFaculty {
+        return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์ในระดับคณะ")
+    }
+    
+    facultyID, _ := strconv.Atoi(user.RefID)
+    
+    // PENDING_VICE_DEAN
+    return u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingViceDean)
+}
+
+func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUID) ([]*models.Request, error) {
+    user, err := u.userRepo.AdminGetUserByID(ctx, deanID)
+    if err != nil || user.RefType != models.RefFaculty {
+        return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์เข้าถึงข้อมูลระดับคณะ")
+    }
+    
+    facultyID, _ := strconv.Atoi(user.RefID)
+    
+    // PENDING_DEAN
+    return u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingDean)
 }
