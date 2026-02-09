@@ -9,6 +9,7 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type RequestUseCase struct {
@@ -43,7 +44,7 @@ func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, re
         return errors.New("ท่านไม่มีสิทธิ์ในการพิจารณาคำร้องนี้")
     }
 
-    return u.repo.UpdateStatusWithLog(ctx, requestID, nextStatus, userID)
+    return u.repo.UpdateStatusWithLog(ctx, requestID, nextStatus, userID, dto.Comment)
 }
 
 func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]*models.Request, error) {
@@ -68,4 +69,15 @@ func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUI
     
     // PENDING_DEAN
     return u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingDean)
+}
+
+func (u *RequestUseCase) GetRequestDetails(ctx context.Context, requestID uuid.UUID, ownerID uuid.UUID) (*models.Request, error) {
+    request, err := u.repo.GetRequestHistory(ctx, requestID, ownerID)
+    if err != nil {
+        if errors.Is(err, gorm.ErrRecordNotFound) {
+            return nil, errors.New("ไม่พบคำร้องที่คุณต้องการ หรือคุณไม่มีสิทธิ์เข้าถึง")
+        }
+        return nil, err
+    }
+    return request, nil
 }

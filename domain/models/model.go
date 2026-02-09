@@ -144,6 +144,7 @@ type ApproveLog struct {
 	ApproverID uuid.UUID     `gorm:"column:approver_id;type:uuid"`
 	RequestID  uuid.UUID     `gorm:"column:request_id;type:uuid"`
 	Status     RequestStatus `gorm:"column:status;type:requset_status" json:"status"`
+	Comment    string        `gorm:"column:comment" json:"comment"`
 	Time       time.Time     `gorm:"column:time"`
 	Request    Request       `gorm:"foreignKey:RequestID;references:RequestID"`
 	Approver   User          `gorm:"foreignKey:ApproverID;references:UserID"`
