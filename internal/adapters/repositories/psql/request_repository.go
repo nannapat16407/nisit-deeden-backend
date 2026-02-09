@@ -47,3 +47,18 @@ func (r *RequestRepository) UpdateStatusWithLog(ctx context.Context, requestID u
         return tx.Create(&log).Error
     })
 }
+
+// GetByFacultyID
+func (r *RequestRepository) GetByFacultyID(ctx context.Context, facultyID int, status models.RequestStatus) ([]*models.Request, error) {
+    var requests []*models.Request
+    
+    err := r.db.WithContext(ctx).
+        Preload("Owner").
+        Preload("Award").
+        Joins("JOIN \"User\" ON \"Request\".request_owner = \"User\".user_id").
+        Joins("JOIN \"Department\" ON \"User\".ref_id = CAST(\"Department\".department_id AS TEXT)").
+        Where("\"Department\".faculty_id = ? AND \"Request\".status = ?", facultyID, status).
+        Find(&requests).Error
+        
+    return requests, err
+}

@@ -43,3 +43,33 @@ func (h *RequestHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
     
     return uuid.Parse(idStr)
 }
+
+// GET /api/vice-dean/requests
+func (h *RequestHandler) GetViceDeanRequests(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    requests, err := h.useCase.GetRequestsForViceDean(c.Context(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"data": requests})
+}
+
+// GET /api/dean/requests
+func (h *RequestHandler) GetDeanRequests(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    requests, err := h.useCase.GetRequestsForDean(c.Context(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"data": requests})
+}

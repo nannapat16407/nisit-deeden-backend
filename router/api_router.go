@@ -82,4 +82,18 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		admin.Put("/users/:id", handler.User.AdminUpdateUser)
 		admin.Delete("/users/:id", handler.User.AdminDeleteUser)
 	}
+
+	// Vice Dean Routes
+	viceDean := protected.Group("/vice-dean")
+	{
+		viceDean.Get("/requests", handler.Request.GetViceDeanRequests)
+		viceDean.Patch("/requests/:id/review", handler.Request.Review)
+	}
+
+	// Dean Routes
+	dean := protected.Group("/dean")
+	{
+		dean.Get("/requests", handler.Request.GetDeanRequests)
+		dean.Patch("/requests/:id/review", handler.Request.Review)
+	}
 }
