@@ -6,14 +6,16 @@ type Handler struct {
     SD   *SDHandler
     Student *StudentHandler
     DepartmentHead *DepartmentHeadHandler
+    Request *RequestHandler
 }
 
-func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student *StudentHandler, departmentHead *DepartmentHeadHandler) *Handler {
+func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student *StudentHandler, departmentHead *DepartmentHeadHandler, request *RequestHandler) *Handler {
     return &Handler{
         User: user,
         Auth: auth,
         SD:   sd,
         Student: student,
         DepartmentHead: departmentHead,
+        Request: request,
     }
 }

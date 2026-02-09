@@ -33,6 +33,9 @@ func InitializeHandler() *rest.Handler {
 	departmentHeadRepository := psql.ProvideDepartmentHeadRepository(gormDB)
 	departmentHeadUseCase := usecases.ProvideDepartmentHeadUseCase(departmentHeadRepository, userRepository)
 	departmentHeadHandler := rest.ProvideDepartmentHeadHandler(departmentHeadUseCase)
-	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler)
+	requestRepository := psql.ProvideRequestRepository(gormDB)
+	requestUseCase := usecases.ProvideRequestUseCase(requestRepository, userRepository)
+	requestHandler := rest.ProvideRequestHandler(requestUseCase)
+	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler)
 	return handler
 }
