@@ -1,0 +1,45 @@
+package rest
+
+import (
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
+)
+
+type RequestHandler struct {
+    useCase *usecases.RequestUseCase
+}
+
+func ProvideRequestHandler(useCase *usecases.RequestUseCase) *RequestHandler {
+	return &RequestHandler{useCase: useCase}
+}
+
+func (h *RequestHandler) Review(c *fiber.Ctx) error {
+    requestID, _ := uuid.Parse(c.Params("id"))
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    var dto requests.ReviewRequest
+    if err := c.BodyParser(&dto); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid body"})
+    }
+
+    if err := h.useCase.ReviewRequest(c.Context(), userID, requestID, dto); err != nil {
+        return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "พิจารณาคำร้องเรียบร้อยแล้ว"})
+}
+
+func (h *RequestHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
+    val := c.Locals("user_id")
+    if val == nil { return uuid.Nil, fiber.NewError(fiber.StatusUnauthorized, "User context not found") }
+    
+    idStr, ok := val.(string)
+    if !ok { return uuid.Nil, fiber.NewError(fiber.StatusInternalServerError, "Invalid context type") }
+    
+    return uuid.Parse(idStr)
+}
