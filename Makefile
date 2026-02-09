@@ -61,3 +61,10 @@ seed:
 
 seed-reset:
 	docker compose exec api go run cmd/seeder/main.go -reset-only
+
+fresh-seed:
+	@make docker-migrate-reset
+	@make docker-migrate-schema
+	@make docker-migrate-up
+	@make seed
+	@echo "🚀 Fresh seed completed successfully!"
