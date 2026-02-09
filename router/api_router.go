@@ -51,6 +51,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		student.Get("/awards", handler.Student.GetAwards)
 		student.Post("/apply", handler.Student.CreateApplication)
 		student.Get("/my-requests", handler.Student.GetMyRequests)
+		student.Get("/my-requests/:id", handler.Request.GetRequestDetails)
 	}
 
 	// SD Routes

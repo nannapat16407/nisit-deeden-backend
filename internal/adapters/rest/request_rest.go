@@ -73,3 +73,27 @@ func (h *RequestHandler) GetDeanRequests(c *fiber.Ctx) error {
 
     return c.JSON(fiber.Map{"data": requests})
 }
+
+// GET /api/student/my-requests/:id
+func (h *RequestHandler) GetRequestDetails(c *fiber.Ctx) error {
+    idParam := c.Params("id")
+    requestID, err := uuid.Parse(idParam)
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ Request ID ไม่ถูกต้อง"})
+    }
+
+    ownerID, err := h.getUserID(c) 
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    request, err := h.useCase.GetRequestDetails(c.Context(), requestID, ownerID)
+    if err != nil {
+        return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลประวัติคำร้องสำเร็จ",
+        "data":    request,
+    })
+}

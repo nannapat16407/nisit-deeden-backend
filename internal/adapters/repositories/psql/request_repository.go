@@ -29,7 +29,7 @@ func (r *RequestRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.
 }
 
 // UpdateStatusWithLog
-func (r *RequestRepository) UpdateStatusWithLog(ctx context.Context, requestID uuid.UUID, nextStatus models.RequestStatus, approverID uuid.UUID) error {
+func (r *RequestRepository) UpdateStatusWithLog(ctx context.Context, requestID uuid.UUID, nextStatus models.RequestStatus, approverID uuid.UUID, comment string) error {
     return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
         if err := tx.Model(&models.Request{}).
             Where("request_id = ?", requestID).
@@ -42,6 +42,7 @@ func (r *RequestRepository) UpdateStatusWithLog(ctx context.Context, requestID u
             ApproverID: approverID,
             RequestID:  requestID,
             Status:     nextStatus,
+            Comment:    comment,
             Time:       time.Now(),
         }
         return tx.Create(&log).Error
@@ -61,4 +62,20 @@ func (r *RequestRepository) GetByFacultyID(ctx context.Context, facultyID int, s
         Find(&requests).Error
         
     return requests, err
+}
+
+func (r *RequestRepository) GetRequestHistory(ctx context.Context, requestID uuid.UUID, ownerID uuid.UUID) (*models.Request, error) {
+    var request models.Request
+
+    err := r.db.WithContext(ctx).
+        Preload("Campus").
+        Preload("Award").
+        Preload("Logs", func(db *gorm.DB) *gorm.DB {
+            return db.Order("time ASC")
+        }).
+        Preload("Logs.Approver").
+        Where("request_id = ? AND request_owner = ?", requestID, ownerID).
+        First(&request).Error
+        
+    return &request, err
 }
