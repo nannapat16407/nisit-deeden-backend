@@ -12,4 +12,5 @@ type RequestRepository interface {
 	UpdateStatusWithLog(ctx context.Context, requestID uuid.UUID, newStatus models.RequestStatus, approverID uuid.UUID, comment string) error
 	GetByFacultyID(ctx context.Context, facultyID int, status models.RequestStatus) ([]*models.Request, error)
 	GetRequestHistory(ctx context.Context, requestID uuid.UUID, ownerID uuid.UUID) (*models.Request, error)
+	UpdateStatusWithNewAttachment(ctx context.Context, requestID uuid.UUID, status models.RequestStatus, userID uuid.UUID, comment string, newAttachment *models.Attachment) error
 }

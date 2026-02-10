@@ -75,7 +75,7 @@ func (u *StudentUseCase) SubmitApplication(
         attachment := models.Attachment{
             RequestID:    requestID,
             AttachmentID: uuid.New(),
-            FileType:     fileHeader.Header.Get("Content-Type"),
+            FileType:     "application/pdf",
             FileURL:      fileURL,
             CreatedAt:    time.Now(),
         }

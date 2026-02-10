@@ -3,11 +3,14 @@ package usecases
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
+    "time"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -15,10 +18,11 @@ import (
 type RequestUseCase struct {
     repo     repositories.RequestRepository
     userRepo repositories.UserRepository
+    s3       s3.S3Service
 }
 
-func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo repositories.UserRepository) *RequestUseCase {
-	return &RequestUseCase{repo: repo, userRepo: userRepo}
+func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo repositories.UserRepository, s3 s3.S3Service) *RequestUseCase {
+	return &RequestUseCase{repo: repo, userRepo: userRepo, s3: s3}
 }
 
 func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.ReviewRequest) error {
@@ -45,6 +49,46 @@ func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, re
     }
 
     return u.repo.UpdateStatusWithLog(ctx, requestID, nextStatus, userID, dto.Comment)
+}
+
+func (u *RequestUseCase) DeanReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.DeanReviewRequest) error {
+	approver, _ := u.userRepo.AdminGetUserByID(ctx, userID)
+	request, _ := u.repo.GetByID(ctx, requestID)
+
+	if approver.Role.RoleName != "DEAN" {
+		return errors.New("ท่านไม่มีสิทธิ์ในส่วนของคณบดี")
+	}
+	if request.Status != models.StatusPendingDean {
+		return errors.New("คำร้องไม่อยู่ในขั้นตอนของคณบดี")
+	}
+
+	var nextStatus models.RequestStatus
+	var newAttachment *models.Attachment
+
+	if dto.Action == "approve" {
+		if dto.File == nil {
+			return errors.New("คณบดีต้องแนบเอกสารที่เซ็นแล้วเพื่ออนุมัติ")
+		}
+
+		uploadPath := fmt.Sprintf("applications/%s/signed", requestID.String())
+		url, err := u.s3.UploadFile(ctx, dto.File, uploadPath)
+		if err != nil {
+			return fmt.Errorf("failed to upload signed document: %v", err)
+		}
+
+		newAttachment = &models.Attachment{
+			AttachmentID: uuid.New(),
+			RequestID:    requestID,
+			FileType:     "application/pdf",
+			FileURL:      url,
+			CreatedAt:    time.Now(),
+		}
+		nextStatus = models.StatusPendingSD
+	} else {
+		nextStatus = models.StatusRejectedDean
+	}
+
+	return u.repo.UpdateStatusWithNewAttachment(ctx, requestID, nextStatus, userID, dto.Comment, newAttachment)
 }
 
 func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]*models.Request, error) {
