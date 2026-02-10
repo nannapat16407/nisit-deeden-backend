@@ -48,6 +48,7 @@ var setupFullSchema = &Migration{
 			&models.Request{},
 			&models.Attachment{},
 			&models.ApproveLog{},
+			&models.Announcement{},
 		)
 	},
 	Down: func(db *gorm.DB) error {
