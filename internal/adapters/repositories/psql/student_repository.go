@@ -24,8 +24,8 @@ func (r *StudentRepository) FindAllActiveAwards(ctx context.Context) ([]*models.
 	return awards, err
 }
 
-func (r *StudentRepository) CreateRequest(ctx context.Context, req *models.Request) error {
-	return r.db.WithContext(ctx).Create(req).Error
+func (r *StudentRepository) CreateRequestWithAttachments(ctx context.Context, req *models.Request, attachments []models.Attachment) error {
+    return r.db.WithContext(ctx).Create(req).Error
 }
 
 func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid.UUID) ([]*models.Request, error) {

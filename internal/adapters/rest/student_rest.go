@@ -1,10 +1,13 @@
 package rest
 
 import (
+	"strconv"
+
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 )
 
 type StudentHandler struct {
@@ -55,29 +58,47 @@ func (h *StudentHandler) GetAwards(c *fiber.Ctx) error {
 
 // POST /api/student/apply
 func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
-	userID, err := h.getUserID(c)
-	if err != nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
-	}
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
 
-	var req requests.CreateApplicationRequest
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid request body"})
-	}
+    campusID, _ := strconv.Atoi(c.FormValue("campus_id"))
+    awardID, err := uuid.Parse(c.FormValue("award_id"))
+    if err != nil {
+        return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": "invalid award_id format"})
+    }
 
-	if req.AwardID == uuid.Nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "award_id is required"})
-	}
+    form, err := c.MultipartForm()
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "failed to parse multipart form"})
+    }
+    files := form.File["files"]
 
-	result, err := h.useCase.SubmitApplication(c.Context(), userID, req)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
+    req := requests.CreateApplicationRequest{
+        CampusID: campusID,
+        AwardID:  awardID,
+        Files:    files,
+    }
 
-	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
-		"message": "Application submitted successfully",
-		"data":    result,
-	})
+    if req.AwardID == uuid.Nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "award_id is required"})
+    }
+    if len(req.Files) == 0 {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "at least one file is required"})
+    }
+
+    result, err := h.useCase.SubmitApplication(c.UserContext(), userID, req)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    response := utils.MapToSubmitResponse(result)
+
+    return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+        "message": "Application submitted successfully",
+        "data":    response,
+    })
 }
 
 // GET /api/student/my-requests
