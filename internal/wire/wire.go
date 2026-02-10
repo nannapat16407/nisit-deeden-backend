@@ -4,17 +4,17 @@
 package wire
 
 import (
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
-	"github.com/google/wire"
+    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
+    "github.com/google/wire"
 )
 
-func InitializeHandler() *rest.Handler {
-	wire.Build(
-		ConfigSet,
-		InfraSet,
-		RepositorySet,
-		ServiceSet,
-		HandlerSet,
-	)
-	return &rest.Handler{}
+func InitializeHandler() (*rest.Handler, error) { 
+    wire.Build(
+        ConfigSet,
+        InfraSet,
+        RepositorySet,
+        ServiceSet,
+        HandlerSet,
+    )
+    return &rest.Handler{}, nil 
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
 )
 
 var ConfigSet = wire.NewSet(
@@ -40,6 +41,7 @@ var ServiceSet = wire.NewSet(
     usecases.ProvideStudentUseCase,
     usecases.ProvideDepartmentHeadUseCase,
     usecases.ProvideRequestUseCase,
+    s3.ProvideS3Service,
 )
 
 var HandlerSet = wire.NewSet(

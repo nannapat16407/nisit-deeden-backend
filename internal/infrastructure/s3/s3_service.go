@@ -1,0 +1,76 @@
+package s3
+
+import (
+	"context"
+	"fmt"
+	"mime/multipart"
+
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+)
+
+type S3Service interface {
+	UploadFile(ctx context.Context, file *multipart.FileHeader, path string) (string, error)
+}
+
+type s3Service struct {
+	client *s3.Client
+	bucket string
+	region string
+}
+
+func ProvideS3Service(appCfg *configs.Config) (S3Service, error) {
+	ctx := context.Background()
+
+	region := appCfg.Region
+	bucketName := appCfg.BucketName
+
+	if bucketName == "" {
+		return nil, fmt.Errorf("AWS_S3_BUCKET is missing in .env file")
+	}
+
+	cfg, err := config.LoadDefaultConfig(ctx,
+		config.WithRegion(region),
+		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
+			appCfg.AWS_ACCESS_KEY_ID,
+			appCfg.AWS_SECRET_ACCESS_KEY,
+			"",
+		)),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("unable to load AWS SDK config: %w", err)
+	}
+
+	return &s3Service{
+		client: s3.NewFromConfig(cfg),
+		bucket: bucketName,
+		region: region,
+	}, nil
+}
+
+func (s *s3Service) UploadFile(ctx context.Context, file *multipart.FileHeader, path string) (string, error) {
+	f, err := file.Open()
+	if err != nil {
+		return "", fmt.Errorf("failed to open file: %w", err)
+	}
+	defer f.Close()
+
+	key := fmt.Sprintf("%s/%s", path, file.Filename)
+
+	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:      aws.String(s.bucket),
+		Key:         aws.String(key),
+		Body:        f,
+		ContentType: aws.String(file.Header.Get("Content-Type")),
+	})
+
+	if err != nil {
+		return "", fmt.Errorf("failed to upload to S3: %w", err)
+	}
+
+	location := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucket, s.region, key)
+	return location, nil
+}

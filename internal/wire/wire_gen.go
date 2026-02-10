@@ -12,11 +12,12 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
 )
 
 // Injectors from wire.go:
 
-func InitializeHandler() *rest.Handler {
+func InitializeHandler() (*rest.Handler, error) {
 	config := configs.ProvideConfig()
 	gormDB := db.ProvideGormDB(config)
 	userRepository := psql.ProvideUserRepository(gormDB)
@@ -28,7 +29,11 @@ func InitializeHandler() *rest.Handler {
 	sdUseCase := usecases.ProvideSDUseCase(sdRepository)
 	sdHandler := rest.ProvideSDHandler(sdUseCase)
 	studentRepository := psql.ProvideStudentRepository(gormDB)
-	studentUseCase := usecases.ProvideStudentUseCase(studentRepository, userRepository)
+	s3Service, err := s3.ProvideS3Service(config)
+	if err != nil {
+		return nil, err
+	}
+	studentUseCase := usecases.ProvideStudentUseCase(studentRepository, userRepository, s3Service)
 	studentHandler := rest.ProvideStudentHandler(studentUseCase)
 	departmentHeadRepository := psql.ProvideDepartmentHeadRepository(gormDB)
 	departmentHeadUseCase := usecases.ProvideDepartmentHeadUseCase(departmentHeadRepository, userRepository)
@@ -37,5 +42,5 @@ func InitializeHandler() *rest.Handler {
 	requestUseCase := usecases.ProvideRequestUseCase(requestRepository, userRepository)
 	requestHandler := rest.ProvideRequestHandler(requestUseCase)
 	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler)
-	return handler
+	return handler, nil
 }
