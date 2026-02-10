@@ -16,7 +16,7 @@ type Config struct {
 	Schema           string `mapstructure:"SCHEMA"`
 	UseDocker        bool   `mapstructure:"USE_DOCKER"`
 	Region           string `mapstructure:"AWS_REGION"`
-	BucketName       string `mapstructure:"AWS_S3_BUCKET_NAME"`
+	BucketName       string `mapstructure:"AWS_S3_BUCKET"`
 	AWS_ACCESS_KEY_ID 	 string `mapstructure:"AWS_ACCESS_KEY_ID"`
 	AWS_SECRET_ACCESS_KEY string `mapstructure:"AWS_SECRET_ACCESS_KEY"`
 	FrontendURL          string `mapstructure:"FRONTEND_URL"`

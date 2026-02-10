@@ -15,7 +15,10 @@ func main() {
 	config := configs.ProvideConfig()
 
 	// Initialize handler via Wire DI
-	handler := wire.InitializeHandler()
+	handler, err := wire.InitializeHandler()
+	if err != nil {
+        log.Fatalf("Failed to initialize system: %v", err)
+    }
 
 	// Initialize Fiber server
 	app := fiber.New(fiber.Config{

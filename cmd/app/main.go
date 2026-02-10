@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/wire"
@@ -12,7 +13,11 @@ import (
 
 func main() {
 	// Initialize handler and JWT service
-	handler := wire.InitializeHandler()
+	handler, err := wire.InitializeHandler()
+	if err != nil {
+        // ถ้า S3 หรือ DB ตั้งค่าผิดพลาด โปรแกรมจะหยุดทำงานตรงนี้พร้อมบอกสาเหตุ
+        log.Fatalf("Failed to initialize system: %v", err)
+    }
 
 	// Initialize Fiber server
 	cfg := configs.ProvideConfig()
