@@ -1,1 +1,26 @@
 package utils
+
+import (
+    "time"
+    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
+)
+
+func MapToSubmitResponse(m *models.Request) responses.SubmitApplicationResponse {
+    attachments := make([]responses.AttachmentResponse, 0)
+    for _, a := range m.Attachments {
+        attachments = append(attachments, responses.AttachmentResponse{
+            AttachmentID: a.AttachmentID.String(),
+            FileURL:      a.FileURL,
+        })
+    }
+
+    return responses.SubmitApplicationResponse{
+        RequestID:   m.RequestID.String(),
+        CampusID:    m.CampusID,
+        AwardID:     m.AwardID.String(),
+        Status:      string(m.Status),
+        CreatedAt:   m.CreatedAt.Format(time.RFC3339),
+        Attachments: attachments,
+    }
+}
