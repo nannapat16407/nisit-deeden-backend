@@ -49,6 +49,40 @@ func (r *RequestRepository) UpdateStatusWithLog(ctx context.Context, requestID u
     })
 }
 
+func (r *RequestRepository) UpdateStatusWithNewAttachment(
+    ctx context.Context, 
+    requestID uuid.UUID, 
+    status models.RequestStatus, 
+    userID uuid.UUID, 
+    comment string, 
+    newAttachment *models.Attachment,
+) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if err := tx.Model(&models.Request{}).
+            Where("request_id = ?", requestID).
+            Update("status", status).Error; err != nil {
+            return err
+        }
+
+        if newAttachment != nil {
+            if err := tx.Create(newAttachment).Error; err != nil {
+                return err
+            }
+        }
+
+        log := models.ApproveLog{
+            ApproveID:  uuid.New(),
+            ApproverID: userID,
+            RequestID:  requestID,
+            Status:     status,
+            Comment:    comment,
+            Time:       time.Now(),
+        }
+        
+        return tx.Create(&log).Error
+    })
+}
+
 // GetByFacultyID
 func (r *RequestRepository) GetByFacultyID(ctx context.Context, facultyID int, status models.RequestStatus) ([]*models.Request, error) {
     var requests []*models.Request

@@ -34,6 +34,43 @@ func (h *RequestHandler) Review(c *fiber.Ctx) error {
     return c.JSON(fiber.Map{"message": "พิจารณาคำร้องเรียบร้อยแล้ว"})
 }
 
+// POST /api/requests/:id/dean-review
+func (h *RequestHandler) DeanReview(c *fiber.Ctx) error {
+	requestID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "รูปแบบ Request ID ไม่ถูกต้อง",
+		})
+	}
+
+	userID, err := h.getUserID(c)
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "ไม่พบสิทธิ์การเข้าใช้งาน",
+		})
+	}
+
+	action := c.FormValue("action")
+	comment := c.FormValue("comment")
+	file, _ := c.FormFile("signed_file")
+
+	dto := requests.DeanReviewRequest{
+		Action:  requests.ReviewAction(action),
+		Comment: comment,
+		File:    file,
+	}
+
+	if err := h.useCase.DeanReviewRequest(c.UserContext(), userID, requestID, dto); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "คณบดีพิจารณาคำร้องและลงนามเอกสารเรียบร้อยแล้ว",
+	})
+}
+
 func (h *RequestHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
     val := c.Locals("user_id")
     if val == nil { return uuid.Nil, fiber.NewError(fiber.StatusUnauthorized, "User context not found") }
