@@ -24,3 +24,12 @@ func MapToSubmitResponse(m *models.Request) responses.SubmitApplicationResponse 
         Attachments: attachments,
     }
 }
+
+func MapToSubmitResponses(requests []*models.Request) []responses.SubmitApplicationResponse {
+    mapped := make([]responses.SubmitApplicationResponse, 0) 
+    
+    for _, r := range requests {
+        mapped = append(mapped, MapToSubmitResponse(r))
+    }
+    return mapped
+}

@@ -103,15 +103,19 @@ func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
 
 // GET /api/student/my-requests
 func (h *StudentHandler) GetMyRequests(c *fiber.Ctx) error {
-	userID, err := h.getUserID(c)
-	if err != nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
-	}
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
 
-	results, err := h.useCase.GetMyApplications(c.Context(), userID)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
+    results, err := h.useCase.GetMyApplications(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
 
-	return c.JSON(fiber.Map{"data": results})
+    response := utils.MapToSubmitResponses(results)
+
+    return c.Status(fiber.StatusOK).JSON(fiber.Map{
+        "data": response,
+    })
 }

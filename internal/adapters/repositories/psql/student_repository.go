@@ -31,6 +31,7 @@ func (r *StudentRepository) CreateRequestWithAttachments(ctx context.Context, re
 func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid.UUID) ([]*models.Request, error) {
 	var requests []*models.Request
 	err := r.db.WithContext(ctx).
+		Preload("Attachments").
 		Preload("Award").
 		Preload("Campus").
 		Where("request_owner = ?", userID).
