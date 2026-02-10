@@ -125,6 +125,7 @@ type Request struct {
 	Status       RequestStatus `gorm:"column:status;type:requset_status" json:"status"`
 	Owner        User          `gorm:"foreignKey:RequestOwner;references:UserID"`
 	Award        Award         `gorm:"foreignKey:AwardID;references:AwardID"`
+	Attachments  []Attachment  `gorm:"foreignKey:RequestID;references:RequestID"`
 }
 
 func (Request) TableName() string { return "Request" }

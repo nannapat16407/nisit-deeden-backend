@@ -2,22 +2,33 @@ package usecases
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
 	"github.com/google/uuid"
 )
 
 type StudentUseCase struct {
-	repo repositories.StudentRepository
-	userRepo repositories.UserRepository
+    repo     repositories.StudentRepository
+    userRepo repositories.UserRepository
+    s3       s3.S3Service
 }
 
-func ProvideStudentUseCase(repo repositories.StudentRepository, userRepo repositories.UserRepository) *StudentUseCase {
-	return &StudentUseCase{repo: repo, userRepo: userRepo}
+func ProvideStudentUseCase(
+    repo repositories.StudentRepository, 
+    userRepo repositories.UserRepository,
+    s3 s3.S3Service,
+) *StudentUseCase {
+    return &StudentUseCase{
+        repo:     repo, 
+        userRepo: userRepo,
+        s3:       s3,
+    }
 }
 
 func (u *StudentUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([]*models.Award, error) {
@@ -36,20 +47,47 @@ func (u *StudentUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUI
 	return u.repo.FindAwardsByCampus(ctx, campusID)
 }
 
-func (u *StudentUseCase) SubmitApplication(ctx context.Context, userID uuid.UUID, req requests.CreateApplicationRequest) (*models.Request, error) {
-	application := &models.Request{
-		RequestID:    uuid.New(),
-		CampusID:     req.CampusID,
-		RequestOwner: userID,
-		CreatedAt:    time.Now(),
-		AwardID:      req.AwardID,
-		Status:       models.StatusPendingHead,
-	}
+func (u *StudentUseCase) SubmitApplication(
+    ctx context.Context, 
+    userID uuid.UUID, 
+    req requests.CreateApplicationRequest,
+) (*models.Request, error) {
+    
+    requestID := uuid.New()
 
-	if err := u.repo.CreateRequest(ctx, application); err != nil {
-		return nil, err
-	}
-	return application, nil
+    application := &models.Request{
+        RequestID:    requestID,
+        CampusID:     req.CampusID,
+        RequestOwner: userID,
+        CreatedAt:    time.Now(),
+        AwardID:      req.AwardID,
+        Status:       models.StatusPendingHead,
+    }
+
+    var attachments []models.Attachment
+    for _, fileHeader := range req.Files {
+        uploadPath := fmt.Sprintf("applications/%s", requestID.String())
+        fileURL, err := u.s3.UploadFile(ctx, fileHeader, uploadPath)
+        if err != nil {
+            return nil, fmt.Errorf("failed to upload file %s: %v", fileHeader.Filename, err)
+        }
+
+        attachment := models.Attachment{
+            RequestID:    requestID,
+            AttachmentID: uuid.New(),
+            FileType:     fileHeader.Header.Get("Content-Type"),
+            FileURL:      fileURL,
+            CreatedAt:    time.Now(),
+        }
+        attachments = append(attachments, attachment)
+    }
+
+    application.Attachments = attachments
+
+    if err := u.repo.CreateRequestWithAttachments(ctx, application, attachments); err != nil {
+        return nil, err
+    }
+    return application, nil
 }
 
 func (u *StudentUseCase) GetMyApplications(ctx context.Context, userID uuid.UUID) ([]*models.Request, error) {

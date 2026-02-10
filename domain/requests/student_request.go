@@ -1,8 +1,13 @@
 package requests
 
-import "github.com/google/uuid"
+import (
+	"mime/multipart"
+
+	"github.com/google/uuid"
+)
 
 type CreateApplicationRequest struct {
-	CampusID int       `json:"campus_id"`
-	AwardID  uuid.UUID `json:"award_id"`
+    CampusID int                   `form:"campus_id"` 
+    AwardID  uuid.UUID             `form:"award_id"`
+    Files    []*multipart.FileHeader `form:"files"`
 }
