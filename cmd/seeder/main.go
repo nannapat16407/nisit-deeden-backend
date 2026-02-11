@@ -162,6 +162,18 @@ func runMassiveSeed(db *gorm.DB) {
 		Lname:    "Prompang",
 		RefType:  models.RefDepartment,
 		RefID:    "101", // Computer Engineering
+		RoleID:   roleMap["SD_STAFF"],
+	})
+
+		db.Create(&models.User{
+		UserID:   uuid.New(),
+		Username: "pleng",
+		Email:    "pleng0071@gmail.com",
+		Prefix:   "",
+		Fname:    "Pleng",
+		Lname:    "Pleng",
+		RefType:  models.RefDepartment,
+		RefID:    "101", // Computer Engineering
 		RoleID:   roleMap["ADMIN"],
 	})
 
