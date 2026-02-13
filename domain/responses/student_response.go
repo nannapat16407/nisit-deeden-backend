@@ -22,3 +22,13 @@ type StudentProfileResponse struct {
     FacultyName    string `json:"faculty_name"`
     DepartmentName string `json:"department_name"`
 }
+
+type AwardResponse struct {
+    AwardID      string `json:"award_id"`
+    AwardName    string `json:"award_name"`
+    AwardType    string `json:"award_type"`
+    Description  string `json:"description"`
+    IsActive     bool   `json:"is_active"`
+    AcademicYear int    `json:"academic_year"`
+    Semester     int    `json:"semester"`
+}

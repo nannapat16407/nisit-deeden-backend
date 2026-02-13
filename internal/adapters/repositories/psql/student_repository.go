@@ -43,10 +43,12 @@ func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid
 
 func (r *StudentRepository) FindAwardsByCampus(ctx context.Context, campusID int) ([]*models.Award, error) {
 	var awards []*models.Award
-	err := r.db.WithContext(ctx).
-		Where("campus_id = ? AND is_active = ?", campusID, true).
-		Find(&awards).Error
-	return awards, err
+    err := r.db.WithContext(ctx).
+        Preload("Period"). 
+        Where("campus_id = ? AND is_active = ?", campusID, true).
+        Find(&awards).Error
+        
+    return awards, err
 }
 
 func (r *StudentRepository) GetStudentCampusID(ctx context.Context, deptID int) (int, error) {

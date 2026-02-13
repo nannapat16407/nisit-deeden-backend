@@ -33,3 +33,27 @@ func MapToSubmitResponses(requests []*models.Request) []responses.SubmitApplicat
     }
     return mapped
 }
+
+func MapToAwardResponse(m *models.Award) responses.AwardResponse {
+    if m == nil {
+        return responses.AwardResponse{}
+    }
+
+    return responses.AwardResponse{
+        AwardID:      m.AwardID.String(),
+        AwardName:    m.AwardName,
+        AwardType:    m.AwardType,
+        Description:  m.Description,
+        IsActive:     m.IsActive,
+        AcademicYear: m.Period.AcademicYear,
+        Semester:     m.Period.Semester,
+    }
+}
+
+func MapToAwardResponses(awards []*models.Award) []responses.AwardResponse {
+    mapped := make([]responses.AwardResponse, 0)
+    for _, a := range awards {
+        mapped = append(mapped, MapToAwardResponse(a))
+    }
+    return mapped
+}
