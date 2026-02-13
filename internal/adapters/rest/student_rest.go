@@ -119,3 +119,21 @@ func (h *StudentHandler) GetMyRequests(c *fiber.Ctx) error {
         "data": response,
     })
 }
+
+// GET /api/student/profile
+func (h *StudentHandler) GetProfile(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Unauthorized"})
+    }
+
+    profile, err := h.useCase.GetStudentProfile(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(fiber.StatusOK).JSON(fiber.Map{
+        "message": "Successfully retrieved profile",
+        "data":    profile,
+    })
+}

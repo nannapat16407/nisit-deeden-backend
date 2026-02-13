@@ -13,3 +13,12 @@ type AttachmentResponse struct {
     AttachmentID string `json:"attachment_id"`
     FileURL      string `json:"file_url"`
 }
+
+type StudentProfileResponse struct {
+    Username       string `json:"username"`
+    Fname          string `json:"fname"`
+    Lname          string `json:"lname"`
+    Year           int    `json:"year"`
+    FacultyName    string `json:"faculty_name"`
+    DepartmentName string `json:"department_name"`
+}

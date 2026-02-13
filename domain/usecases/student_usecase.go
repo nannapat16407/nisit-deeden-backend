@@ -9,6 +9,7 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
 	"github.com/google/uuid"
 )
@@ -92,4 +93,35 @@ func (u *StudentUseCase) SubmitApplication(
 
 func (u *StudentUseCase) GetMyApplications(ctx context.Context, userID uuid.UUID) ([]*models.Request, error) {
 	return u.repo.FindRequestsByOwner(ctx, userID)
+}
+
+func (u *StudentUseCase) GetStudentProfile(ctx context.Context, userID uuid.UUID) (*responses.StudentProfileResponse, error) {
+	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	studentYear := 0
+	if len(user.Username) >= 3 {
+		entryYearStr := user.Username[1:3]
+		entryYearShort, _ := strconv.Atoi(entryYearStr)
+		admissionBE := 2500 + entryYearShort
+		currentAD := time.Now().Year()
+		currentBE := currentAD + 543
+		studentYear = currentBE - admissionBE
+	}
+
+	dept, err := u.repo.GetDepartmentByRefID(ctx, user.RefID)
+	if err != nil {
+		return nil, fmt.Errorf("could not find department info for ref_id: %s", user.RefID)
+	}
+
+	return &responses.StudentProfileResponse{
+		Username:       user.Username,
+		Fname:          user.Fname,
+		Lname:          user.Lname,
+		Year:           studentYear,
+		FacultyName:    dept.Faculty.FacultyName,
+		DepartmentName: dept.DepartmentName,
+	}, nil
 }
