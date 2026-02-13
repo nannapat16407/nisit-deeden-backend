@@ -26,10 +26,6 @@ func (r *SDRepository) FindAllPeriods(ctx context.Context) ([]*models.Period, er
 	return periods, err
 }
 
-func (r *SDRepository) SaveAward(ctx context.Context, award *models.Award) error {
-	return r.db.WithContext(ctx).Create(award).Error
-}
-
 func (r *SDRepository) UpdatePeriod(ctx context.Context, id uuid.UUID, period *models.Period) error {
     return r.db.WithContext(ctx).Model(&models.Period{}).Where("period_id = ?", id).Updates(period).Error
 }
@@ -38,10 +34,37 @@ func (r *SDRepository) DeletePeriod(ctx context.Context, id uuid.UUID) error {
     return r.db.WithContext(ctx).Delete(&models.Period{}, "period_id = ?", id).Error
 }
 
+func (r *SDRepository) SaveAward(ctx context.Context, award *models.Award) error {
+    if err := r.db.WithContext(ctx).Create(award).Error; err != nil {
+        return err
+    }
+    
+    return r.db.WithContext(ctx).
+        Preload("Period").
+        Preload("Campus").
+        First(award, "award_id = ?", award.AwardID).Error
+}
+
 func (r *SDRepository) UpdateAward(ctx context.Context, id uuid.UUID, award *models.Award) error {
-    return r.db.WithContext(ctx).Model(&models.Award{}).Where("award_id = ?", id).Updates(award).Error
+    if err := r.db.WithContext(ctx).
+        Model(&models.Award{}).
+        Where("award_id = ?", id).
+        Updates(award).Error; err != nil {
+        return err
+    }
+    
+    return r.db.WithContext(ctx).
+        Preload("Period").
+        Preload("Campus").
+        First(award, "award_id = ?", id).Error
 }
 
 func (r *SDRepository) DeleteAward(ctx context.Context, id uuid.UUID) error {
     return r.db.WithContext(ctx).Delete(&models.Award{}, "award_id = ?", id).Error
+}
+
+func (r *SDRepository) GetAwardByID(ctx context.Context, id uuid.UUID) (*models.Award, error) {
+    var award models.Award
+    err := r.db.WithContext(ctx).Preload("Period").Preload("Campus").Where("award_id = ?", id).First(&award).Error
+    return &award, err
 }

@@ -58,3 +58,23 @@ func MapToAwardResponses(awards []*models.Award) []responses.AwardResponse {
     }
     return mapped
 }
+
+func MapToAdminAwardResponse(m *models.Award) responses.AdminAwardResponse {
+    if m == nil {
+        return responses.AdminAwardResponse{}
+    }
+
+    return responses.AdminAwardResponse{
+        AwardID:         m.AwardID.String(),
+        CampusID:        m.CampusID,
+        AwardType:       m.AwardType,
+        AwardName:       m.AwardName,
+        Description:     m.Description,
+        IsActive:        m.IsActive,
+        TemplateFileURL: m.TemplateFileURL,
+        RequirementJSON: m.RequirementJSON,
+        PeriodID:        m.PeriodID.String(),
+        AcademicYear:    m.Period.AcademicYear,
+        Semester:        m.Period.Semester,
+    }
+}
