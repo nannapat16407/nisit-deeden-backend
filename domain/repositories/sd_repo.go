@@ -16,4 +16,5 @@ type SDRepository interface {
     DeletePeriod(ctx context.Context, id uuid.UUID) error
     UpdateAward(ctx context.Context, id uuid.UUID, award *models.Award) error
     DeleteAward(ctx context.Context, id uuid.UUID) error
+	GetAwardByID(ctx context.Context, id uuid.UUID) (*models.Award, error)
 }
