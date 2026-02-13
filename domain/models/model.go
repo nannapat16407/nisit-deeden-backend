@@ -156,9 +156,10 @@ func (ApproveLog) TableName() string { return "ApproveLog" }
 
 type Announcement struct {
 	AnnouncementID uuid.UUID `gorm:"column:announcement_id;type:uuid;primaryKey"`
-	Message        string    `gorm:"column:message"`
 	CreatedAt      time.Time `gorm:"column:created_at"`
 	IsActive       bool      `gorm:"column:is_active"`
+	Title 		   string    `gorm:"column:title"`
+	Description    string    `gorm:"column:description"`
 }
 
 func (Announcement) TableName() string { return "Announcement" }
