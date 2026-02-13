@@ -2,6 +2,8 @@ package psql
 
 import (
 	"context"
+	"strconv"
+
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -41,10 +43,12 @@ func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid
 
 func (r *StudentRepository) FindAwardsByCampus(ctx context.Context, campusID int) ([]*models.Award, error) {
 	var awards []*models.Award
-	err := r.db.WithContext(ctx).
-		Where("campus_id = ? AND is_active = ?", campusID, true).
-		Find(&awards).Error
-	return awards, err
+    err := r.db.WithContext(ctx).
+        Preload("Period"). 
+        Where("campus_id = ? AND is_active = ?", campusID, true).
+        Find(&awards).Error
+        
+    return awards, err
 }
 
 func (r *StudentRepository) GetStudentCampusID(ctx context.Context, deptID int) (int, error) {
@@ -57,4 +61,17 @@ func (r *StudentRepository) GetStudentCampusID(ctx context.Context, deptID int) 
 		return 0, err
 	}
 	return dept.Faculty.CampusID, nil
+}
+
+func (r *StudentRepository) GetDepartmentByRefID(ctx context.Context, refID string) (*models.Department, error) {
+    var dept models.Department
+    
+    deptID, _ := strconv.Atoi(refID)
+
+    err := r.db.WithContext(ctx).
+        Preload("Faculty").
+        Where("department_id = ?", deptID).
+        First(&dept).Error
+
+    return &dept, err
 }

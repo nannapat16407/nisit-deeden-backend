@@ -33,3 +33,48 @@ func MapToSubmitResponses(requests []*models.Request) []responses.SubmitApplicat
     }
     return mapped
 }
+
+func MapToAwardResponse(m *models.Award) responses.AwardResponse {
+    if m == nil {
+        return responses.AwardResponse{}
+    }
+
+    return responses.AwardResponse{
+        AwardID:      m.AwardID.String(),
+        AwardName:    m.AwardName,
+        AwardType:    m.AwardType,
+        Description:  m.Description,
+        IsActive:     m.IsActive,
+        AcademicYear: m.Period.AcademicYear,
+        Semester:     m.Period.Semester,
+        TemplateFileURL: m.TemplateFileURL,
+    }
+}
+
+func MapToAwardResponses(awards []*models.Award) []responses.AwardResponse {
+    mapped := make([]responses.AwardResponse, 0)
+    for _, a := range awards {
+        mapped = append(mapped, MapToAwardResponse(a))
+    }
+    return mapped
+}
+
+func MapToAdminAwardResponse(m *models.Award) responses.AdminAwardResponse {
+    if m == nil {
+        return responses.AdminAwardResponse{}
+    }
+
+    return responses.AdminAwardResponse{
+        AwardID:         m.AwardID.String(),
+        CampusID:        m.CampusID,
+        AwardType:       m.AwardType,
+        AwardName:       m.AwardName,
+        Description:     m.Description,
+        IsActive:        m.IsActive,
+        TemplateFileURL: m.TemplateFileURL,
+        RequirementJSON: m.RequirementJSON,
+        PeriodID:        m.PeriodID.String(),
+        AcademicYear:    m.Period.AcademicYear,
+        Semester:        m.Period.Semester,
+    }
+}

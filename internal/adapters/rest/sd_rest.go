@@ -1,8 +1,11 @@
 package rest
 
 import (
+	"strconv"
+
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
@@ -44,24 +47,6 @@ func (h *SDHandler) AdminGetAllPeriods(c *fiber.Ctx) error {
     })
 }
 
-// POST /api/sd/awards
-func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
-    var req requests.CreateAwardRequest
-    if err := c.BodyParser(&req); err != nil {
-        return c.Status(400).JSON(fiber.Map{"error": "Invalid input format"})
-    }
-
-    award, err := h.useCase.AdminCreateAward(c.Context(), req)
-    if err != nil {
-        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
-    }
-
-    return c.Status(201).JSON(fiber.Map{
-        "message": "Award created successfully",
-        "data":    award,
-    })
-}
-
 // PUT /api/sd/periods/:id
 func (h *SDHandler) AdminUpdatePeriod(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
@@ -90,20 +75,66 @@ func (h *SDHandler) AdminDeletePeriod(c *fiber.Ctx) error {
     return c.Status(204).JSON(nil)
 }
 
+// POST /api/sd/awards
+func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
+    campusID, _ := strconv.Atoi(c.FormValue("campus_id"))
+    periodID, _ := uuid.Parse(c.FormValue("period_id"))
+    
+    req := requests.CreateAwardRequest{
+        CampusID:        campusID,
+        AwardType:       c.FormValue("award_type"),
+        AwardName:       c.FormValue("award_name"),
+        Description:     c.FormValue("description"),
+        RequirementJSON: c.FormValue("requirement_json"),
+        PeriodID:        periodID,
+    }
+
+    file, err := c.FormFile("template_file")
+    if err == nil {
+        req.TemplateFile = file
+    }
+
+    award, err := h.useCase.AdminCreateAward(c.UserContext(), req)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(201).JSON(fiber.Map{
+        "message": "Award created successfully",
+        "data":    utils.MapToAdminAwardResponse(award),
+    })
+}
+
+
 // PUT /api/sd/awards/:id
 func (h *SDHandler) AdminUpdateAward(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
-        return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ ID ไม่ถูกต้อง"})
     }
-    var req requests.UpdateAwardRequest
-    if err := c.BodyParser(&req); err != nil {
-        return c.Status(400).JSON(fiber.Map{"error": "Invalid body"})
+
+    isActive := c.FormValue("is_active") == "true"
+    
+    req := requests.UpdateAwardRequest{
+        AwardType:       c.FormValue("award_type"),
+        AwardName:       c.FormValue("award_name"),
+        IsActive:        isActive,
+        Description:     c.FormValue("description"),
+        RequirementJSON: c.FormValue("requirement_json"),
     }
-    if err := h.useCase.AdminUpdateAward(c.Context(), id, req); err != nil {
-        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+
+    file, _ := c.FormFile("template_file")
+    req.TemplateFile = file
+
+    updatedAward, err := h.useCase.AdminUpdateAward(c.UserContext(), id, req)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
-    return c.JSON(fiber.Map{"message": "Award updated successfully"})
+
+    return c.JSON(fiber.Map{
+        "message": "Award updated successfully",
+        "data":    utils.MapToAdminAwardResponse(updatedAward),
+    })
 }
 
 // DELETE /api/sd/awards/:id

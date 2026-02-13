@@ -2,19 +2,23 @@ package usecases
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
 	"github.com/google/uuid"
 )
 
 type SDUseCase struct {
 	repo repositories.SDRepository
+	s3       s3.S3Service
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository) *SDUseCase {
-	return &SDUseCase{repo: repo}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3}
 }
 
 func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, req requests.CreatePeriodRequest) (*models.Period, error) {
@@ -39,23 +43,34 @@ func (u *SDUseCase) AdminGetAllPeriods(ctx context.Context) ([]*models.Period, e
 }
 
 func (u *SDUseCase) AdminCreateAward(ctx context.Context, req requests.CreateAwardRequest) (*models.Award, error) {
-	award := &models.Award{
-		AwardID:         uuid.New(),
-		CampusID:        req.CampusID,
-		AwardType:       req.AwardType,
-		AwardName:       req.AwardName,
-		Description:     req.Description,
-		TemplateFileURL: req.TemplateFileURL,
-		RequirementJSON: req.RequirementJSON,
-		PeriodID:        req.PeriodID,
-		IsActive:        true,
-	}
+    var templateURL string
 
-	if err := u.repo.SaveAward(ctx, award); err != nil {
-		return nil, err
-	}
+    if req.TemplateFile != nil {
+        uploadPath := fmt.Sprintf("awards/templates/%d_%s", req.CampusID, req.TemplateFile.Filename)
+        url, err := u.s3.UploadFile(ctx, req.TemplateFile, uploadPath)
+        if err != nil {
+            return nil, fmt.Errorf("failed to upload template: %v", err)
+        }
+        templateURL = url
+    }
 
-	return award, nil
+    award := &models.Award{
+        AwardID:         uuid.New(),
+        CampusID:        req.CampusID,
+        AwardType:       req.AwardType,
+        AwardName:       req.AwardName,
+        Description:     req.Description,
+        TemplateFileURL: templateURL,
+        RequirementJSON: req.RequirementJSON,
+        PeriodID:        req.PeriodID,
+        IsActive:        true,
+    }
+
+    if err := u.repo.SaveAward(ctx, award); err != nil {
+        return nil, err
+    }
+
+    return award, nil
 }
 
 func (u *SDUseCase) AdminUpdatePeriod(ctx context.Context, id uuid.UUID, req requests.UpdatePeriodRequest) error {
@@ -72,16 +87,33 @@ func (u *SDUseCase) AdminDeletePeriod(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeletePeriod(ctx, id)
 }
 
-func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requests.UpdateAwardRequest) error {
-    award := &models.Award{
-        AwardType:       req.AwardType,
-        AwardName:       req.AwardName,
-        IsActive:        req.IsActive,
-        Description:     req.Description,
-        TemplateFileURL: req.TemplateFileURL,
-        RequirementJSON: req.RequirementJSON,
+func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requests.UpdateAwardRequest) (*models.Award, error) {
+    award, err := u.repo.GetAwardByID(ctx, id)
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลรางวัลที่ต้องการอัปเดต")
     }
-    return u.repo.UpdateAward(ctx, id, award)
+
+    if req.TemplateFile != nil {
+        uploadPath := fmt.Sprintf("awards/templates/%d_%s", award.CampusID, req.TemplateFile.Filename)
+        
+        url, err := u.s3.UploadFile(ctx, req.TemplateFile, uploadPath)
+        if err != nil {
+            return nil, fmt.Errorf("failed to upload new template: %v", err)
+        }
+        award.TemplateFileURL = url
+    }
+
+    award.AwardType = req.AwardType
+    award.AwardName = req.AwardName
+    award.IsActive = req.IsActive
+    award.Description = req.Description
+    award.RequirementJSON = req.RequirementJSON
+
+    if err := u.repo.UpdateAward(ctx, id, award); err != nil {
+        return nil, err
+    }
+
+    return award, nil
 }
 
 func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {

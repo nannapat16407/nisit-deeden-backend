@@ -45,14 +45,15 @@ func (h *StudentHandler) GetAwards(c *fiber.Ctx) error {
         return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
     }
 
-    awards, err := h.useCase.GetAvailableAwards(c.Context(), userID)
+    awards, err := h.useCase.GetAvailableAwards(c.UserContext(), userID)
     if err != nil {
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
 
+    response := utils.MapToAwardResponses(awards)
     return c.JSON(fiber.Map{
         "message": "Fetched available awards for your campus",
-        "data":    awards,
+        "data":    response,
     })
 }
 
@@ -117,5 +118,23 @@ func (h *StudentHandler) GetMyRequests(c *fiber.Ctx) error {
 
     return c.Status(fiber.StatusOK).JSON(fiber.Map{
         "data": response,
+    })
+}
+
+// GET /api/student/profile
+func (h *StudentHandler) GetProfile(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Unauthorized"})
+    }
+
+    profile, err := h.useCase.GetStudentProfile(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(fiber.StatusOK).JSON(fiber.Map{
+        "message": "Successfully retrieved profile",
+        "data":    profile,
     })
 }
