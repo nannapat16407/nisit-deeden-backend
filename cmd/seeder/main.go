@@ -127,6 +127,19 @@ func runMassiveSeed(db *gorm.DB) {
 		DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
 	})
 
+	db.Create(&models.User{
+        UserID:      uuid.New(),
+        Username:    "b6610450960",
+        Email:       "nannapat.pu@ku.th",
+        Prefix:      "นางสาว",
+        Fname:       "Nannapat",
+        Lname:       "Puripatpun",
+        RefType:     models.RefDepartment,
+        RefID:       "101", // Computer Engineering
+        RoleID:      roleMap["STUDENT"],
+        DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
+    })
+	
 	// 7.2 Admin & SD (sd@ku.th)
 	db.Create(&models.User{
 		UserID:   uuid.New(),
