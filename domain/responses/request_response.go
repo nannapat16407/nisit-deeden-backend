@@ -1,0 +1,25 @@
+package responses
+
+import (
+	"time"
+)
+
+type RequestDetailResponse struct {
+    RequestID     string         `json:"request_id"`
+    AwardName     string         `json:"award_name"`
+    AcademicYear  int            `json:"academic_year"`
+    Semester      int            `json:"semester"`
+    CampusName    string         `json:"campus_name"`
+    Status        string         `json:"status"`
+    StatusThai    string         `json:"status_thai"`
+    CreatedAt     time.Time      `json:"created_at"`
+    StudentName   string         `json:"student_name"`
+    Logs          []TimelineLog  `json:"logs"`
+}
+
+type TimelineLog struct {
+    Action       string    `json:"action"`
+    Comment      string    `json:"comment"`
+    ApproverName string    `json:"approver_name"`
+    Timestamp    time.Time `json:"timestamp"`
+}

@@ -103,7 +103,10 @@ func (r *RequestRepository) GetRequestHistory(ctx context.Context, requestID uui
 
     err := r.db.WithContext(ctx).
         Preload("Campus").
+        Preload("Owner").
         Preload("Award").
+        Preload("Award.Period").
+        Preload("Attachments").
         Preload("Logs", func(db *gorm.DB) *gorm.DB {
             return db.Order("time ASC")
         }).

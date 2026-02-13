@@ -3,6 +3,7 @@ package rest
 import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
@@ -112,25 +113,17 @@ func (h *RequestHandler) GetDeanRequests(c *fiber.Ctx) error {
 }
 
 // GET /api/student/my-requests/:id
-func (h *RequestHandler) GetRequestDetails(c *fiber.Ctx) error {
-    idParam := c.Params("id")
-    requestID, err := uuid.Parse(idParam)
-    if err != nil {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ Request ID ไม่ถูกต้อง"})
-    }
+func (h *RequestHandler) GetRequestHistory(c *fiber.Ctx) error {
+    id, _ := uuid.Parse(c.Params("id"))
+    userID, _ := h.getUserID(c)
 
-    ownerID, err := h.getUserID(c) 
+    request, err := h.useCase.GetRequestDetails(c.UserContext(), id, userID)
     if err != nil {
-        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
-    }
-
-    request, err := h.useCase.GetRequestDetails(c.Context(), requestID, ownerID)
-    if err != nil {
-        return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": err.Error()})
+        return c.Status(404).JSON(fiber.Map{"error": err.Error()})
     }
 
     return c.JSON(fiber.Map{
         "message": "ดึงข้อมูลประวัติคำร้องสำเร็จ",
-        "data":    request,
+        "data":    utils.MapToRequestDetailResponse(request),
     })
 }

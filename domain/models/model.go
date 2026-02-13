@@ -126,6 +126,7 @@ type Request struct {
 	Owner        User          `gorm:"foreignKey:RequestOwner;references:UserID"`
 	Award        Award         `gorm:"foreignKey:AwardID;references:AwardID"`
 	Attachments  []Attachment  `gorm:"foreignKey:RequestID;references:RequestID"`
+	Logs         []ApproveLog  `gorm:"foreignKey:RequestID;references:RequestID" json:"logs"`
 }
 
 func (Request) TableName() string { return "Request" }

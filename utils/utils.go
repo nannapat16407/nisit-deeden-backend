@@ -78,3 +78,42 @@ func MapToAdminAwardResponse(m *models.Award) responses.AdminAwardResponse {
         Semester:        m.Period.Semester,
     }
 }
+
+func MapToRequestDetailResponse(m *models.Request) responses.RequestDetailResponse {
+    statusThaiMap := map[string]string{
+        "PENDING_HEAD":          "รอหัวหน้าภาควิชาพิจารณา",
+        "PENDING_VICEDEAN":      "รอรองคณบดีพิจารณา",
+        "PENDING_DEAN":          "รอคณบดีพิจารณา",
+        "PENDING_SD":            "รอกองพัฒนานิสิตพิจารณา",
+        "PENDING_COMMITTEE":     "รอคณะกรรมการพิจารณา",
+        "PENDING_PRESIDENT":     "รออธิการบดีพิจารณา",
+        "NEEDS_DOCS":            "ขอเอกสารเพิ่มเติม (โปรดแก้ไข)",
+        "REJECTED_BY_HEAD":      "ถูกปฏิเสธโดยหัวหน้าภาควิชา",
+        "REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
+        "REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
+        "REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+    }
+
+    timeline := []responses.TimelineLog{}
+    for _, l := range m.Logs {
+        timeline = append(timeline, responses.TimelineLog{
+            Action:       string(l.Status), 
+            Comment:      l.Comment,
+            ApproverName: l.Approver.Fname + " " + l.Approver.Lname,
+            Timestamp:    l.Time, 
+        })
+    }
+
+    return responses.RequestDetailResponse{
+        RequestID:    m.RequestID.String(),
+        AwardName:    m.Award.AwardName,
+        AcademicYear: m.Award.Period.AcademicYear,
+        Semester:     m.Award.Period.Semester,
+        CampusName:   m.Campus.CampusName,
+        Status:       string(m.Status),
+        StatusThai:   statusThaiMap[string(m.Status)],
+        CreatedAt:    m.CreatedAt,
+        StudentName:  m.Owner.Fname + " " + m.Owner.Lname,
+        Logs:         timeline,
+    }
+}
