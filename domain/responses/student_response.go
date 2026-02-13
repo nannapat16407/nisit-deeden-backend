@@ -31,4 +31,5 @@ type AwardResponse struct {
     IsActive     bool   `json:"is_active"`
     AcademicYear int    `json:"academic_year"`
     Semester     int    `json:"semester"`
+    TemplateFileURL string `json:"template_file_url"`
 }

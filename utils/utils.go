@@ -47,6 +47,7 @@ func MapToAwardResponse(m *models.Award) responses.AwardResponse {
         IsActive:     m.IsActive,
         AcademicYear: m.Period.AcademicYear,
         Semester:     m.Period.Semester,
+        TemplateFileURL: m.TemplateFileURL,
     }
 }
 
