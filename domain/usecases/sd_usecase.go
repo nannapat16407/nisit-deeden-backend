@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
@@ -15,10 +16,11 @@ import (
 type SDUseCase struct {
 	repo repositories.SDRepository
 	s3       s3.S3Service
+    announcementRepo repositories.AnnouncementRepository
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service) *SDUseCase {
-	return &SDUseCase{repo: repo, s3: s3}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo}
 }
 
 func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, req requests.CreatePeriodRequest) (*models.Period, error) {
@@ -118,4 +120,24 @@ func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requ
 
 func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeleteAward(ctx, id)
+}
+
+func (u *SDUseCase) CreateAnnouncement(ctx context.Context, title, desc string) error {
+    announcement := &models.Announcement{
+        AnnouncementID: uuid.New(),
+        Title:          title,
+        Description:    desc,
+        IsActive:       true,
+        CreatedAt:      time.Now(),
+    }
+    return u.announcementRepo.Create(ctx, announcement)
+}
+
+func (u *SDUseCase) ToggleAnnouncementStatus(ctx context.Context, id uuid.UUID) error {
+    a, err := u.announcementRepo.FindByID(ctx, id)
+    if err != nil {
+        return err
+    }
+    a.IsActive = !a.IsActive
+    return u.announcementRepo.Update(ctx, a)
 }

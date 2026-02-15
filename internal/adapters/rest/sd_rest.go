@@ -148,3 +148,20 @@ func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
     }
     return c.Status(204).JSON(nil)
 }
+
+// POST /api/sd/announcements
+func (h *SDHandler) CreateAnnouncement(c *fiber.Ctx) error {
+    var req struct {
+        Title       string `json:"title"`
+        Description string `json:"description"`
+    }
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "Invalid request"})
+    }
+
+    err := h.useCase.CreateAnnouncement(c.UserContext(), req.Title, req.Description)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.Status(201).JSON(fiber.Map{"message": "Announcement created"})
+}

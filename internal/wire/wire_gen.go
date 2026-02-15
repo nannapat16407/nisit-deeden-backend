@@ -32,7 +32,8 @@ func InitializeHandler() (*rest.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	sdUseCase := usecases.ProvideSDUseCase(sdRepository, s3Service)
+	announcementRepository := psql.ProvideAnnouncementRepository(gormDB)
+	sdUseCase := usecases.ProvideSDUseCase(sdRepository, s3Service, announcementRepository)
 	sdHandler := rest.ProvideSDHandler(sdUseCase)
 	studentRepository := psql.ProvideStudentRepository(gormDB)
 	studentUseCase := usecases.ProvideStudentUseCase(studentRepository, userRepository, s3Service)
