@@ -5,5 +5,6 @@ type AnnouncementResponse struct {
     Title          string `json:"title"`
     Description    string `json:"description"`
     IsActive       bool   `json:"is_active"`
+    CampusName     string `json:"campus_name"`
     CreatedAt      string `json:"created_at"`
 }

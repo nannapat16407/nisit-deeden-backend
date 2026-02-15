@@ -190,6 +190,7 @@ func MapToAnnouncementResponses(announcements []*models.Announcement) []response
             Title:          a.Title,
             Description:    a.Description,
             IsActive:       a.IsActive,
+            CampusName:     a.Campus.CampusName, 
             CreatedAt:      a.CreatedAt.Format("02 Jan 2006 15:04"), 
         })
     }

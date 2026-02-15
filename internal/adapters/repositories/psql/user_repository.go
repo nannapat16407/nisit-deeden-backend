@@ -90,3 +90,21 @@ func (r *UserRepository) ExistsByUsernameOrEmail(ctx context.Context, username, 
         Count(&count).Error
     return count > 0, err
 }
+
+func (r *UserRepository) GetCampusIDByUserID(ctx context.Context, userID uuid.UUID) (int, error) {
+    var result struct {
+        CampusID int
+    }
+
+    err := r.db.WithContext(ctx).Table("\"User\"").
+        Select("\"Faculty\".campus_id").
+        Joins("JOIN \"Department\" ON \"Department\".department_id = CAST(\"User\".ref_id AS BIGINT)").
+        Joins("JOIN \"Faculty\" ON \"Faculty\".faculty_id = \"Department\".faculty_id").
+        Where("\"User\".user_id = ?", userID).
+        Scan(&result).Error
+
+    if err != nil {
+        return 0, err
+    }
+    return result.CampusID, nil
+}

@@ -42,8 +42,10 @@ func (r *AnnouncementRepository) Delete(ctx context.Context, id uuid.UUID) error
 
 func (r *AnnouncementRepository) FindPublicAnnouncements(ctx context.Context, campusID int) ([]*models.Announcement, error) {
     var announcements []*models.Announcement
+    
     err := r.db.WithContext(ctx).
-        Where("is_active = ? AND campus_id = ?", true, campusID).
+        Preload("Campus"). 
+        Where("is_active = ? AND (campus_id = ? OR campus_id = 0)", true, campusID).
         Order("created_at DESC").
         Find(&announcements).Error
         

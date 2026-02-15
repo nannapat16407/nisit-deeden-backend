@@ -151,17 +151,37 @@ func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
 
 // GET /api/announcements (Public)
 func (h *SDHandler) GetPublicAnnouncements(c *fiber.Ctx) error {
-    campusID := c.Locals("campus_id").(int) 
+    userIDVal := c.Locals("user_id")
+    if userIDVal == nil {
+        res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), uuid.Nil)
+        if err != nil {
+            return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+        }
+        return c.JSON(fiber.Map{"data": res})
+    }
 
-    res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), campusID)
+    var userID uuid.UUID
+    var err error
+
+    switch v := userIDVal.(type) {
+    case string:
+        userID, err = uuid.Parse(v)
+    case uuid.UUID:
+        userID = v
+    default:
+        return c.Status(500).JSON(fiber.Map{"error": "ข้อมูลผู้ใช้งานไม่ถูกต้อง"})
+    }
+
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": "รูปแบบ ID ไม่ถูกต้อง"})
+    }
+
+    res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), userID)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
 
-    return c.JSON(fiber.Map{
-        "message": "ดึงข้อมูลประกาศสำเร็จ",
-        "data":    res,
-    })
+    return c.JSON(fiber.Map{"message": "ดึงข้อมูลประกาศสำเร็จ", "data": res})
 }
 
 // POST /api/sd/announcements

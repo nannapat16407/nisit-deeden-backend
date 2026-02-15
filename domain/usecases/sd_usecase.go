@@ -19,10 +19,11 @@ type SDUseCase struct {
 	repo repositories.SDRepository
 	s3       s3.S3Service
     announcementRepo repositories.AnnouncementRepository
+    user repositories.UserRepository
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository) *SDUseCase {
-	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo}
 }
 
 func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, req requests.CreatePeriodRequest) (*models.Period, error) {
@@ -124,11 +125,17 @@ func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeleteAward(ctx, id)
 }
 
-func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context, campusID int) ([]responses.AnnouncementResponse, error) {
+func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context, userID uuid.UUID) ([]responses.AnnouncementResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของผู้ใช้งานได้")
+    }
+
     announcements, err := u.announcementRepo.FindPublicAnnouncements(ctx, campusID)
     if err != nil {
         return nil, err
     }
+
     return utils.MapToAnnouncementResponses(announcements), nil
 }
 
