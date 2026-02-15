@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -53,6 +54,13 @@ func (u *StudentUseCase) SubmitApplication(
     userID uuid.UUID, 
     req requests.CreateApplicationRequest,
 ) (*models.Request, error) {
+	exists, err := u.repo.ExistsByOwnerAndAward(ctx, userID, req.AwardID)
+    if err != nil {
+        return nil, err
+    }
+    if exists {
+        return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว ไม่สามารถส่งซ้ำได้")
+	}
     
     requestID := uuid.New()
 
@@ -64,6 +72,7 @@ func (u *StudentUseCase) SubmitApplication(
         AwardID:      req.AwardID,
         Status:       models.StatusPendingHead,
     }
+	
 
     var attachments []models.Attachment
     for _, fileHeader := range req.Files {

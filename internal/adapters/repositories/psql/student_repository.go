@@ -75,3 +75,12 @@ func (r *StudentRepository) GetDepartmentByRefID(ctx context.Context, refID stri
 
     return &dept, err
 }
+
+func (r *StudentRepository) ExistsByOwnerAndAward(ctx context.Context, ownerID uuid.UUID, awardID uuid.UUID) (bool, error) {
+    var count int64
+    err := r.db.WithContext(ctx).Model(&models.Request{}).
+        Where("request_owner = ? AND award_id = ?", ownerID, awardID).
+        Count(&count).Error
+        
+    return count > 0, err
+}

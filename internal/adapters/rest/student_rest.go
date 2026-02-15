@@ -91,9 +91,11 @@ func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
 
     result, err := h.useCase.SubmitApplication(c.UserContext(), userID, req)
     if err != nil {
+        if err.Error() == "คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว ไม่สามารถส่งซ้ำได้" {
+            return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+        }
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
-
     response := utils.MapToSubmitResponse(result)
 
     return c.Status(fiber.StatusCreated).JSON(fiber.Map{
