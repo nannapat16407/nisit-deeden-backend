@@ -118,6 +118,9 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 
     user, err := h.authUseCase.RegisterStudent(c.UserContext(), req)
     if err != nil {
+        if err.Error() == "user with this student id or email already exists" {
+            return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+        }
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
 

@@ -135,6 +135,14 @@ func (u *AuthUseCase) toResponseUser(user *models.User) *responses.UserInfo {
 }
 
 func (u *AuthUseCase) RegisterStudent(ctx context.Context, req requests.RegisterStudentRequest) (*models.User, error) {
+	exists, err := u.userRepo.ExistsByUsernameOrEmail(ctx, req.Username, req.Email)
+    if err != nil {
+        return nil, err
+    }
+    if exists {
+        return nil, errors.New("user with this student id or email already exists")
+    }
+	
     role, err := u.roleRepo.FindByName(ctx, "STUDENT")
     if err != nil {
         return nil, errors.New("ไม่พบข้อมูลสิทธิ์การใช้งานสำหรับนิสิต")

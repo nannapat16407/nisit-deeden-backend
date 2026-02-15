@@ -82,3 +82,11 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*models
 	}
 	return &user, nil
 }
+
+func (r *UserRepository) ExistsByUsernameOrEmail(ctx context.Context, username, email string) (bool, error) {
+    var count int64
+    err := r.db.WithContext(ctx).Model(&models.User{}).
+        Where("username = ? OR email = ?", username, email).
+        Count(&count).Error
+    return count > 0, err
+}
