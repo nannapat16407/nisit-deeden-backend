@@ -35,3 +35,15 @@ type DepartmentRequestResponse struct {
     StatusThai   string    `json:"status_thai"`
     CreatedAt    time.Time `json:"created_at"`
 }
+
+type FacultyRequestResponse struct {
+    RequestID    string    `json:"request_id"`
+    StudentID    string    `json:"student_id"`
+    StudentName  string    `json:"student_name"`
+    AwardName    string    `json:"award_name"`
+    AcademicYear int       `json:"academic_year"`
+    Semester     int       `json:"semester"`
+    Status       string    `json:"status"`
+    StatusThai   string    `json:"status_thai"`
+    CreatedAt    time.Time `json:"created_at"`
+}

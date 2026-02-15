@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"strconv"
 
+	"time"
+
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
-    "time"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -91,7 +94,7 @@ func (u *RequestUseCase) DeanReviewRequest(ctx context.Context, userID uuid.UUID
 	return u.repo.UpdateStatusWithNewAttachment(ctx, requestID, nextStatus, userID, dto.Comment, newAttachment)
 }
 
-func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]*models.Request, error) {
+func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]responses.FacultyRequestResponse, error) {
     user, err := u.userRepo.AdminGetUserByID(ctx, viceDeanID)
     if err != nil || user.RefType != models.RefFaculty {
         return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์ในระดับคณะ")
@@ -99,11 +102,15 @@ func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID 
     
     facultyID, _ := strconv.Atoi(user.RefID)
     
-    // PENDING_VICE_DEAN
-    return u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingViceDean)
+    requests, err := u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingViceDean)
+    if err != nil {
+        return nil, err
+    }
+
+    return utils.MapToFacultyRequestResponses(requests), nil
 }
 
-func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUID) ([]*models.Request, error) {
+func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUID) ([]responses.FacultyRequestResponse, error) {
     user, err := u.userRepo.AdminGetUserByID(ctx, deanID)
     if err != nil || user.RefType != models.RefFaculty {
         return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์เข้าถึงข้อมูลระดับคณะ")
@@ -111,8 +118,12 @@ func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUI
     
     facultyID, _ := strconv.Atoi(user.RefID)
     
-    // PENDING_DEAN
-    return u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingDean)
+    requests, err := u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingDean)
+    if err != nil {
+        return nil, err
+    }
+
+    return utils.MapToFacultyRequestResponses(requests), nil
 }
 
 func (u *RequestUseCase) GetRequestDetails(ctx context.Context, requestID uuid.UUID, ownerID uuid.UUID) (*models.Request, error) {

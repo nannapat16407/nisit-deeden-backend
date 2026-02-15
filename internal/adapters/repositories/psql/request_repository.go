@@ -90,9 +90,12 @@ func (r *RequestRepository) GetByFacultyID(ctx context.Context, facultyID int, s
     err := r.db.WithContext(ctx).
         Preload("Owner").
         Preload("Award").
-        Joins("JOIN \"User\" ON \"Request\".request_owner = \"User\".user_id").
-        Joins("JOIN \"Department\" ON \"User\".ref_id = CAST(\"Department\".department_id AS TEXT)").
-        Where("\"Department\".faculty_id = ? AND \"Request\".status = ?", facultyID, status).
+        Preload("Award.Period").
+        Preload("Campus").
+        Where("\"Request\".status = ?", status).
+        Joins("JOIN \"User\" ON \"User\".user_id = \"Request\".request_owner").
+        Joins("JOIN \"Department\" ON \"Department\".department_id = CAST(\"User\".ref_id AS BIGINT)").
+        Where("\"Department\".faculty_id = ?", facultyID).
         Find(&requests).Error
         
     return requests, err

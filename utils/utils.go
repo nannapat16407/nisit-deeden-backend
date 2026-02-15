@@ -149,3 +149,35 @@ func MapToDepartmentRequestResponses(requests []*models.Request) []responses.Dep
     }
     return mapped
 }
+
+func MapToFacultyRequestResponses(requests []*models.Request) []responses.FacultyRequestResponse {
+    statusThaiMap := map[string]string{
+        "PENDING_HEAD":          "รอหัวหน้าภาควิชาพิจารณา",
+        "PENDING_VICEDEAN":      "รอรองคณบดีพิจารณา",
+        "PENDING_DEAN":          "รอคณบดีพิจารณา",
+        "PENDING_SD":            "รอกองพัฒนานิสิตพิจารณา",
+        "PENDING_COMMITTEE":     "รอคณะกรรมการพิจารณา",
+        "PENDING_PRESIDENT":     "รออธิการบดีพิจารณา",
+        "NEEDS_DOCS":            "ขอเอกสารเพิ่มเติม (โปรดแก้ไข)",
+        "REJECTED_BY_HEAD":      "ถูกปฏิเสธโดยหัวหน้าภาควิชา",
+        "REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
+        "REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
+        "REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+    }
+
+    mapped := make([]responses.FacultyRequestResponse, 0)
+    for _, r := range requests {
+        mapped = append(mapped, responses.FacultyRequestResponse{
+            RequestID:    r.RequestID.String(),
+            StudentID:    r.Owner.Username,
+            StudentName:  r.Owner.Fname + " " + r.Owner.Lname,
+            AwardName:    r.Award.AwardName,
+            AcademicYear: r.Award.Period.AcademicYear,
+            Semester:     r.Award.Period.Semester,
+            Status:       string(r.Status),
+            StatusThai:   statusThaiMap[string(r.Status)],
+            CreatedAt:    r.CreatedAt,
+        })
+    }
+    return mapped
+}
