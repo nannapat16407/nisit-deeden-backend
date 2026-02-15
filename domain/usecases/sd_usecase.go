@@ -9,7 +9,9 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/google/uuid"
 )
 
@@ -140,4 +142,12 @@ func (u *SDUseCase) ToggleAnnouncementStatus(ctx context.Context, id uuid.UUID) 
     }
     a.IsActive = !a.IsActive
     return u.announcementRepo.Update(ctx, a)
+}
+
+func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context) ([]responses.AnnouncementResponse, error) {
+    announcements, err := u.announcementRepo.FindPublicAnnouncements(ctx)
+    if err != nil {
+        return nil, err
+    }
+    return utils.MapToAnnouncementResponses(announcements), nil
 }

@@ -181,3 +181,17 @@ func MapToFacultyRequestResponses(requests []*models.Request) []responses.Facult
     }
     return mapped
 }
+
+func MapToAnnouncementResponses(announcements []*models.Announcement) []responses.AnnouncementResponse {
+    mapped := make([]responses.AnnouncementResponse, 0)
+    for _, a := range announcements {
+        mapped = append(mapped, responses.AnnouncementResponse{
+            AnnouncementID: a.AnnouncementID.String(),
+            Title:          a.Title,
+            Description:    a.Description,
+            IsActive:       a.IsActive,
+            CreatedAt:      a.CreatedAt.Format("02 Jan 2006 15:04"), 
+        })
+    }
+    return mapped
+}

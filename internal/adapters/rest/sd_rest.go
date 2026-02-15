@@ -149,19 +149,31 @@ func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
     return c.Status(204).JSON(nil)
 }
 
-// POST /api/sd/announcements
+// GET /api/announcements (Public)
+func (h *SDHandler) GetPublicAnnouncements(c *fiber.Ctx) error {
+    res, err := h.useCase.GetPublicAnnouncements(c.UserContext())
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลประกาศประชาสัมพันธ์สำเร็จ",
+        "data":    res,
+    })
+}
+
+// POST /api/sd/announcements (SD Only)
 func (h *SDHandler) CreateAnnouncement(c *fiber.Ctx) error {
     var req struct {
         Title       string `json:"title"`
         Description string `json:"description"`
     }
     if err := c.BodyParser(&req); err != nil {
-        return c.Status(400).JSON(fiber.Map{"error": "Invalid request"})
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบข้อมูลไม่ถูกต้อง"})
     }
 
     err := h.useCase.CreateAnnouncement(c.UserContext(), req.Title, req.Description)
     if err != nil {
-        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
-    return c.Status(201).JSON(fiber.Map{"message": "Announcement created"})
+    return c.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "สร้างประกาศสำเร็จ"})
 }

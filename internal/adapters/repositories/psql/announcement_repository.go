@@ -39,3 +39,12 @@ func (r *AnnouncementRepository) Update(ctx context.Context, a *models.Announcem
 func (r *AnnouncementRepository) Delete(ctx context.Context, id uuid.UUID) error {
     return r.db.WithContext(ctx).Delete(&models.Announcement{}, "announcement_id = ?", id).Error
 }
+
+func (r *AnnouncementRepository) FindPublicAnnouncements(ctx context.Context) ([]*models.Announcement, error) {
+    var announcements []*models.Announcement
+    err := r.db.WithContext(ctx).
+        Where("is_active = ?", true).
+        Order("created_at DESC").
+        Find(&announcements).Error
+    return announcements, err
+}
