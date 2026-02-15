@@ -3,10 +3,13 @@ package usecases
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strconv"
 	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
@@ -21,9 +24,11 @@ type AuthUseCase struct {
 	userRepo      *psql.UserRepository
 	oauthConfig   *oauth2.Config
 	jwtExpiration time.Duration
+	roleRepo      repositories.RoleRepository
+    deptRepo      repositories.DepartmentRepository
 }
 
-func ProvideAuthUseCase(config *configs.Config, userRepo *psql.UserRepository) *AuthUseCase {
+func ProvideAuthUseCase(config *configs.Config, userRepo *psql.UserRepository, roleRepo repositories.RoleRepository, deptRepo repositories.DepartmentRepository) *AuthUseCase {
 	jwtExpiration := 7 * 24 * time.Hour
 	oauthConfig := &oauth2.Config{
 		ClientID:     config.GoogleOAuth.ClientID,
@@ -38,6 +43,8 @@ func ProvideAuthUseCase(config *configs.Config, userRepo *psql.UserRepository) *
 		userRepo:      userRepo,
 		oauthConfig:   oauthConfig,
 		jwtExpiration: jwtExpiration,
+		roleRepo:      roleRepo,
+		deptRepo:      deptRepo,
 	}
 }
 
@@ -125,4 +132,38 @@ func (u *AuthUseCase) toResponseUser(user *models.User) *responses.UserInfo {
 		CreatedAt: time.Now(), 
 		UpdatedAt: time.Now(),
 	}
+}
+
+func (u *AuthUseCase) RegisterStudent(ctx context.Context, req requests.RegisterStudentRequest) (*models.User, error) {
+    role, err := u.roleRepo.FindByName(ctx, "STUDENT")
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลสิทธิ์การใช้งานสำหรับนิสิต")
+    }
+
+    dept, err := u.deptRepo.FindByNameAndFaculty(ctx, req.CampusID, req.FacultyName, req.DepartmentName)
+    if err != nil {
+        return nil, errors.New("ข้อมูลคณะหรือภาควิชาไม่ถูกต้อง")
+    }
+
+    newUser := &models.User{
+        UserID:       uuid.New(),
+        RefType:      models.RefDepartment,
+        RoleID:       role.RoleID,
+        RefID:        strconv.Itoa(dept.DepartmentID), 
+        Username:     req.Username,
+        Prefix:       req.Prefix,
+        Fname:        req.Fname,
+        Lname:        req.Lname,
+        Email:        req.Email,
+        DateOfBirth:  req.DateOfBirth,
+        ProfileURL:   &req.ProfileURL,
+        AuthProvider: "GOOGLE",
+        Password:     "AUTH_VIA_GOOGLE",
+    }
+
+    if err := u.userRepo.Create(ctx, newUser); err != nil {
+        return nil, err
+    }
+
+    return newUser, nil
 }

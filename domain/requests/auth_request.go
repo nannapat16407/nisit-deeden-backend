@@ -1,5 +1,7 @@
 package requests
 
+import "time"
+
 // GoogleOAuthCallbackRequest represents the OAuth callback request
 type GoogleOAuthCallbackRequest struct {
 	Code  string `json:"code" validate:"required"`
@@ -17,4 +19,17 @@ type GoogleUserInfo struct {
 
 type GoogleAuthURLResponse struct {
 	URL string `json:"url"`
+}
+
+type RegisterStudentRequest struct {
+    Prefix         string    `json:"prefix"`
+    Username       string    `json:"username"`
+    Fname          string    `json:"fname"`
+    Lname          string    `json:"lname"`
+    CampusID       int       `json:"campus"`
+    FacultyName    string    `json:"faculty_name"`
+    DepartmentName string    `json:"department_name"`
+    Email          string    `json:"email"`
+    ProfileURL     string    `json:"profile_url"`
+    DateOfBirth    time.Time `json:"date_of_birth"`
 }

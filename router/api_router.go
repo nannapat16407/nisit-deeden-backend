@@ -31,6 +31,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	auth.Post("/logout", handler.Auth.Logout)
 	auth.Get("/logout", handler.Auth.Logout)
 	auth.Get("/me", middlewares.OptionalAuthMiddleware(config.JWTSecret, encryptor), handler.Auth.GetUserInfo)
+	auth.Post("/register", handler.Auth.Register)
 
 	// ============================================
 	// 🔒 PROTECTED ROUTES
