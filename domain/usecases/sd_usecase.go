@@ -124,8 +124,8 @@ func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeleteAward(ctx, id)
 }
 
-func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context) ([]responses.AnnouncementResponse, error) {
-    announcements, err := u.announcementRepo.FindPublicAnnouncements(ctx)
+func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context, campusID int) ([]responses.AnnouncementResponse, error) {
+    announcements, err := u.announcementRepo.FindPublicAnnouncements(ctx, campusID)
     if err != nil {
         return nil, err
     }

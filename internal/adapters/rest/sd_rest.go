@@ -151,12 +151,15 @@ func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
 
 // GET /api/announcements (Public)
 func (h *SDHandler) GetPublicAnnouncements(c *fiber.Ctx) error {
-    res, err := h.useCase.GetPublicAnnouncements(c.UserContext())
+    campusID := c.Locals("campus_id").(int) 
+
+    res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), campusID)
     if err != nil {
-        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
+
     return c.JSON(fiber.Map{
-        "message": "ดึงข้อมูลประกาศประชาสัมพันธ์สำเร็จ",
+        "message": "ดึงข้อมูลประกาศสำเร็จ",
         "data":    res,
     })
 }

@@ -160,6 +160,8 @@ type Announcement struct {
 	IsActive       bool      `gorm:"column:is_active"`
 	Title 		   string    `gorm:"column:title"`
 	Description    string    `gorm:"column:description"`
+	CampusID       int       `gorm:"column:campus_id"` 
+    Campus         Campus    `gorm:"foreignKey:CampusID;references:CampusID"`
 }
 
 func (Announcement) TableName() string { return "Announcement" }
