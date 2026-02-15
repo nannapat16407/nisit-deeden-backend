@@ -66,6 +66,10 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Post("/awards", handler.SD.AdminCreateAward)
 		sd.Put("/awards/:id", handler.SD.AdminUpdateAward)
 		sd.Delete("/awards/:id", handler.SD.AdminDeleteAward)
+		// announcement routes
+		sd.Post("/announcements", handler.SD.CreateAnnouncement)
+		sd.Put("/announcements/:id", handler.SD.UpdateAnnouncement)
+		sd.Delete("/announcements/:id", handler.SD.DeleteAnnouncement)
 	}
 
 	// Department Head Routes

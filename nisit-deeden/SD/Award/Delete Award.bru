@@ -1,12 +1,12 @@
 meta {
-  name: Create Award
+  name: Delete Award
   type: http
-  seq: 3
+  seq: 1
 }
 
-post {
-  url: {{host}}/sd/awards
-  body: json
+delete {
+  url: {{host}}/sd/awards/{{id}}
+  body: none
   auth: inherit
 }
 
@@ -20,6 +20,10 @@ body:json {
       "requirement_json": "{\"min_gpax\": 3.50, \"year\": [2, 3]}",
       "period_id": "8481358c-9a3d-471a-9696-646655440000"
   }
+}
+
+vars:pre-request {
+  id: 17480c0c-234f-4800-a6c9-3956930cfb68
 }
 
 settings {

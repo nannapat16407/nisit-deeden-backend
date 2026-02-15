@@ -1,11 +1,11 @@
 meta {
-  name: health check
+  name: Get My Requests
   type: http
-  seq: 4
+  seq: 2
 }
 
 get {
-  url: {{host}}/api
+  url: {{host}}/student/my-requests
   body: none
   auth: inherit
 }

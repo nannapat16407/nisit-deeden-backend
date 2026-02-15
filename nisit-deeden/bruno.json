@@ -5,7 +5,5 @@
   "ignore": [
     "node_modules",
     ".git"
-  ],
-  "size": 0,
-  "filesCount": 0
+  ]
 }
