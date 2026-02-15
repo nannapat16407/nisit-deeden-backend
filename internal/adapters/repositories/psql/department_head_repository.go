@@ -15,14 +15,14 @@ func ProvideDepartmentHeadRepository(db *gorm.DB) *DepartmentHeadRepository {
 }
 
 func (r *DepartmentHeadRepository) FindRequestsByDepartment(ctx context.Context, deptID string, status models.RequestStatus) ([]*models.Request, error) {
-	var requests []*models.Request
-	
-	err := r.db.WithContext(ctx).
-		Preload("Owner").
-		Preload("Award").
-		Joins("JOIN \"User\" ON \"User\".user_id = \"Request\".request_owner").
-		Where("\"User\".ref_id = ? AND \"Request\".status = ?", deptID, status).
-		Find(&requests).Error
-
-	return requests, err
+    var requests []*models.Request
+    
+    err := r.db.WithContext(ctx).
+        Preload("Owner").
+        Preload("Award").
+        Preload("Award.Period").
+        Where("status = ? AND EXISTS (SELECT 1 FROM \"User\" WHERE \"User\".user_id = \"Request\".request_owner AND \"User\".ref_id = ?)", status, deptID).
+        Find(&requests).Error
+        
+    return requests, err
 }
