@@ -24,6 +24,9 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		})
 	})
 
+	// Public University Structure Route
+	api.Get("/university-structure", handler.University.GetStructure)
+
 	// OAuth Authentication Routes
 	auth := api.Group("/auth")
 	auth.Get("/google", handler.Auth.Login)
