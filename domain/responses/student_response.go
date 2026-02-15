@@ -15,10 +15,12 @@ type AttachmentResponse struct {
 }
 
 type StudentProfileResponse struct {
+    Prefix         string `json:"prefix"`
     Username       string `json:"username"`
     Fname          string `json:"fname"`
     Lname          string `json:"lname"`
     Year           int    `json:"year"`
+    CampusID       int    `json:"campus_id"`
     FacultyName    string `json:"faculty_name"`
     DepartmentName string `json:"department_name"`
 }

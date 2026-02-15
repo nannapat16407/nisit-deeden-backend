@@ -96,32 +96,34 @@ func (u *StudentUseCase) GetMyApplications(ctx context.Context, userID uuid.UUID
 }
 
 func (u *StudentUseCase) GetStudentProfile(ctx context.Context, userID uuid.UUID) (*responses.StudentProfileResponse, error) {
-	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
+    user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+    if err != nil {
+        return nil, err
+    }
 
-	studentYear := 0
-	if len(user.Username) >= 3 {
-		entryYearStr := user.Username[1:3]
-		entryYearShort, _ := strconv.Atoi(entryYearStr)
-		admissionBE := 2500 + entryYearShort
-		currentAD := time.Now().Year()
-		currentBE := currentAD + 543
-		studentYear = currentBE - admissionBE
-	}
+    studentYear := 0
+    if len(user.Username) >= 3 {
+        entryYearStr := user.Username[1:3]
+        entryYearShort, _ := strconv.Atoi(entryYearStr)
+        admissionBE := 2500 + entryYearShort
+        currentAD := time.Now().Year()
+        currentBE := currentAD + 543
+        studentYear = currentBE - admissionBE
+    }
 
-	dept, err := u.repo.GetDepartmentByRefID(ctx, user.RefID)
-	if err != nil {
-		return nil, fmt.Errorf("could not find department info for ref_id: %s", user.RefID)
-	}
+    dept, err := u.repo.GetDepartmentByRefID(ctx, user.RefID)
+    if err != nil {
+        return nil, fmt.Errorf("could not find department info for ref_id: %s", user.RefID)
+    }
 
-	return &responses.StudentProfileResponse{
-		Username:       user.Username,
-		Fname:          user.Fname,
-		Lname:          user.Lname,
-		Year:           studentYear,
-		FacultyName:    dept.Faculty.FacultyName,
-		DepartmentName: dept.DepartmentName,
-	}, nil
+    return &responses.StudentProfileResponse{
+        Prefix:         user.Prefix,
+        Username:       user.Username,
+        Fname:          user.Fname,
+        Lname:          user.Lname,
+        Year:           studentYear,
+        CampusID:       dept.Faculty.CampusID,
+        FacultyName:    dept.Faculty.FacultyName,
+        DepartmentName: dept.DepartmentName,
+    }, nil
 }
