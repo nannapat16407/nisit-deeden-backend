@@ -40,3 +40,14 @@ type UpdateAwardRequest struct {
     TemplateFile    *multipart.FileHeader `json:"template_file"`
     RequirementJSON string `json:"requirement_json"`
 }
+
+type CreateAnnouncementRequest struct {
+    Title   string `json:"title"`
+    Description string `json:"description"`
+}
+
+type UpdateAnnouncementRequest struct {
+    Title   string `json:"title"`
+    Description string `json:"description"`
+    IsActive bool   `json:"is_active"`
+}

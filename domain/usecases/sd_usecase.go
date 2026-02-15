@@ -124,30 +124,38 @@ func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeleteAward(ctx, id)
 }
 
-func (u *SDUseCase) CreateAnnouncement(ctx context.Context, title, desc string) error {
-    announcement := &models.Announcement{
-        AnnouncementID: uuid.New(),
-        Title:          title,
-        Description:    desc,
-        IsActive:       true,
-        CreatedAt:      time.Now(),
-    }
-    return u.announcementRepo.Create(ctx, announcement)
-}
-
-func (u *SDUseCase) ToggleAnnouncementStatus(ctx context.Context, id uuid.UUID) error {
-    a, err := u.announcementRepo.FindByID(ctx, id)
-    if err != nil {
-        return err
-    }
-    a.IsActive = !a.IsActive
-    return u.announcementRepo.Update(ctx, a)
-}
-
 func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context) ([]responses.AnnouncementResponse, error) {
     announcements, err := u.announcementRepo.FindPublicAnnouncements(ctx)
     if err != nil {
         return nil, err
     }
     return utils.MapToAnnouncementResponses(announcements), nil
+}
+
+func (u *SDUseCase) CreateAnnouncement(ctx context.Context, req requests.CreateAnnouncementRequest) error {
+    announcement := &models.Announcement{
+        AnnouncementID: uuid.New(),
+        Title:          req.Title,
+        Description:    req.Description,
+        IsActive:       true,
+        CreatedAt:      time.Now(),
+    }
+    return u.announcementRepo.Create(ctx, announcement)
+}
+
+func (u *SDUseCase) UpdateAnnouncement(ctx context.Context, id uuid.UUID, req requests.UpdateAnnouncementRequest) error {
+    a, err := u.announcementRepo.FindByID(ctx, id)
+    if err != nil {
+        return err
+    }
+
+    a.Title = req.Title
+    a.Description = req.Description
+    a.IsActive = req.IsActive
+
+    return u.announcementRepo.Update(ctx, a)
+}
+
+func (u *SDUseCase) DeleteAnnouncement(ctx context.Context, id uuid.UUID) error {
+    return u.announcementRepo.Delete(ctx, id)
 }

@@ -161,19 +161,48 @@ func (h *SDHandler) GetPublicAnnouncements(c *fiber.Ctx) error {
     })
 }
 
-// POST /api/sd/announcements (SD Only)
+// POST /api/sd/announcements
 func (h *SDHandler) CreateAnnouncement(c *fiber.Ctx) error {
-    var req struct {
-        Title       string `json:"title"`
-        Description string `json:"description"`
-    }
+    var req requests.CreateAnnouncementRequest
     if err := c.BodyParser(&req); err != nil {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบข้อมูลไม่ถูกต้อง"})
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
     }
 
-    err := h.useCase.CreateAnnouncement(c.UserContext(), req.Title, req.Description)
+    err := h.useCase.CreateAnnouncement(c.UserContext(), req)
     if err != nil {
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
-    return c.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "สร้างประกาศสำเร็จ"})
+    return c.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "สร้างประกาศประชาสัมพันธ์สำเร็จ"})
+}
+
+// PUT /api/sd/announcements/:id
+func (h *SDHandler) UpdateAnnouncement(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID ไม่ถูกต้อง"})
+    }
+
+    var req requests.UpdateAnnouncementRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    err = h.useCase.UpdateAnnouncement(c.UserContext(), id, req)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "แก้ไขประกาศเรียบร้อยแล้ว"})
+}
+
+// DELETE /api/sd/announcements/:id
+func (h *SDHandler) DeleteAnnouncement(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID ไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.DeleteAnnouncement(c.UserContext(), id); err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "ลบประกาศเรียบร้อยแล้ว"})
 }
