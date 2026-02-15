@@ -138,6 +138,7 @@ func (u *SDUseCase) CreateAnnouncement(ctx context.Context, req requests.CreateA
         Title:          req.Title,
         Description:    req.Description,
         IsActive:       true,
+        CampusID:       req.CampusID,
         CreatedAt:      time.Now(),
     }
     return u.announcementRepo.Create(ctx, announcement)

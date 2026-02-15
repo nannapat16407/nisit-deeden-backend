@@ -44,6 +44,7 @@ type UpdateAwardRequest struct {
 type CreateAnnouncementRequest struct {
     Title   string `json:"title"`
     Description string `json:"description"`
+    CampusID int    `json:"campus_id"`
 }
 
 type UpdateAnnouncementRequest struct {
