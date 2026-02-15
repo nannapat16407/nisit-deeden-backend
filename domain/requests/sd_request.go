@@ -12,11 +12,9 @@ type CreatePeriodRequest struct {
     Semester     int       `json:"semester"`
     PeriodStart  time.Time `json:"period_start"`
     PeriodEnd    time.Time `json:"period_end"`
-    CampusID     int       `json:"campus_id"`
 }
 
 type CreateAwardRequest struct {
-    CampusID        int                   `form:"campus_id"`
     AwardType       string                `form:"award_type"`
     AwardName       string                `form:"award_name"`
     Description     string                `form:"description"`

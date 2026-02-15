@@ -1,7 +1,7 @@
 package rest
 
 import (
-	"strconv"
+	"errors"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
@@ -20,17 +20,22 @@ func ProvideSDHandler(useCase *usecases.SDUseCase) *SDHandler {
 
 // POST /api/sd/periods
 func (h *SDHandler) AdminCreatePeriod(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
     var req requests.CreatePeriodRequest
     if err := c.BodyParser(&req); err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid input format"})
     }
 
-    period, err := h.useCase.AdminCreatePeriod(c.Context(), req)
+    period, err := h.useCase.AdminCreatePeriod(c.UserContext(), userID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
 
-    return c.Status(210).JSON(fiber.Map{
+    return c.Status(201).JSON(fiber.Map{
         "message": "Registration period created successfully",
         "data":    period,
     })
@@ -77,11 +82,13 @@ func (h *SDHandler) AdminDeletePeriod(c *fiber.Ctx) error {
 
 // POST /api/sd/awards
 func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
-    campusID, _ := strconv.Atoi(c.FormValue("campus_id"))
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
     periodID, _ := uuid.Parse(c.FormValue("period_id"))
-    
     req := requests.CreateAwardRequest{
-        CampusID:        campusID,
         AwardType:       c.FormValue("award_type"),
         AwardName:       c.FormValue("award_name"),
         Description:     c.FormValue("description"),
@@ -94,7 +101,7 @@ func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
         req.TemplateFile = file
     }
 
-    award, err := h.useCase.AdminCreateAward(c.UserContext(), req)
+    award, err := h.useCase.AdminCreateAward(c.UserContext(), userID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
@@ -151,30 +158,10 @@ func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
 
 // GET /api/announcements (Public)
 func (h *SDHandler) GetPublicAnnouncements(c *fiber.Ctx) error {
-    userIDVal := c.Locals("user_id")
-    if userIDVal == nil {
-        res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), uuid.Nil)
-        if err != nil {
-            return c.Status(500).JSON(fiber.Map{"error": err.Error()})
-        }
-        return c.JSON(fiber.Map{"data": res})
-    }
-
-    var userID uuid.UUID
-    var err error
-
-    switch v := userIDVal.(type) {
-    case string:
-        userID, err = uuid.Parse(v)
-    case uuid.UUID:
-        userID = v
-    default:
-        return c.Status(500).JSON(fiber.Map{"error": "ข้อมูลผู้ใช้งานไม่ถูกต้อง"})
-    }
-
+    userID, err := h.getUserID(c)
     if err != nil {
-        return c.Status(500).JSON(fiber.Map{"error": "รูปแบบ ID ไม่ถูกต้อง"})
-    }
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }  
 
     res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), userID)
     if err != nil {
@@ -228,4 +215,20 @@ func (h *SDHandler) DeleteAnnouncement(c *fiber.Ctx) error {
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
     return c.JSON(fiber.Map{"message": "ลบประกาศเรียบร้อยแล้ว"})
+}
+
+func (h *SDHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
+    userIDVal := c.Locals("user_id")
+    if userIDVal == nil {
+        return uuid.Nil, errors.New("unauthorized: user_id not found in context")
+    }
+
+    switch v := userIDVal.(type) {
+    case string:
+        return uuid.Parse(v)
+    case uuid.UUID:
+        return v, nil
+    default:
+        return uuid.Nil, errors.New("internal error: invalid user_id type")
+    }
 }

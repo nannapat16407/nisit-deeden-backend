@@ -26,32 +26,41 @@ func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcem
 	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo}
 }
 
-func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, req requests.CreatePeriodRequest) (*models.Period, error) {
-	period := &models.Period{
-		PeriodID:     uuid.New(),
-		AcademicYear: req.AcademicYear,
-		Semester:     req.Semester,
-		PeriodStart:  req.PeriodStart,
-		PeriodEnd:    req.PeriodEnd,
-		CampusID:     req.CampusID,
-	}
+func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, userID uuid.UUID, req requests.CreatePeriodRequest) (*models.Period, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
 
-	if err := u.repo.SavePeriod(ctx, period); err != nil {
-		return nil, err
-	}
+    period := &models.Period{
+        PeriodID:     uuid.New(),
+        AcademicYear: req.AcademicYear,
+        Semester:     req.Semester,
+        PeriodStart:  req.PeriodStart,
+        PeriodEnd:    req.PeriodEnd,
+        CampusID:     campusID,
+    }
 
-	return period, nil
+    if err := u.repo.SavePeriod(ctx, period); err != nil {
+        return nil, err
+    }
+
+    return period, nil
 }
 
 func (u *SDUseCase) AdminGetAllPeriods(ctx context.Context) ([]*models.Period, error) {
 	return u.repo.FindAllPeriods(ctx)
 }
 
-func (u *SDUseCase) AdminCreateAward(ctx context.Context, req requests.CreateAwardRequest) (*models.Award, error) {
-    var templateURL string
+func (u *SDUseCase) AdminCreateAward(ctx context.Context, userID uuid.UUID, req requests.CreateAwardRequest) (*models.Award, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
 
+    var templateURL string
     if req.TemplateFile != nil {
-        uploadPath := fmt.Sprintf("awards/templates/%d_%s", req.CampusID, req.TemplateFile.Filename)
+        uploadPath := fmt.Sprintf("awards/templates/%d_%s", campusID, req.TemplateFile.Filename)
         url, err := u.s3.UploadFile(ctx, req.TemplateFile, uploadPath)
         if err != nil {
             return nil, fmt.Errorf("failed to upload template: %v", err)
@@ -61,7 +70,7 @@ func (u *SDUseCase) AdminCreateAward(ctx context.Context, req requests.CreateAwa
 
     award := &models.Award{
         AwardID:         uuid.New(),
-        CampusID:        req.CampusID,
+        CampusID:        campusID,
         AwardType:       req.AwardType,
         AwardName:       req.AwardName,
         Description:     req.Description,
