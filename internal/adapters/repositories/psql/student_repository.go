@@ -35,6 +35,7 @@ func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid
 	err := r.db.WithContext(ctx).
 		Preload("Attachments").
 		Preload("Award").
+		Preload("Award.Period").
 		Preload("Campus").
 		Where("request_owner = ?", userID).
 		Order("created_at DESC").Find(&requests).Error

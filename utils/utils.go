@@ -34,6 +34,33 @@ func MapToSubmitResponses(requests []*models.Request) []responses.SubmitApplicat
     return mapped
 }
 
+func MapToApplicationResponses(requests []*models.Request) []responses.ApplicationResponse {
+    mapped := make([]responses.ApplicationResponse, 0)
+    
+    for _, r := range requests {
+        attachmentRes := make([]responses.AttachmentResponse, 0)
+        for _, att := range r.Attachments {
+            attachmentRes = append(attachmentRes, responses.AttachmentResponse{
+                AttachmentID: att.AttachmentID.String(),
+                FileURL:      att.FileURL,
+            })
+        }
+
+        mapped = append(mapped, responses.ApplicationResponse{
+            RequestID:    r.RequestID.String(),
+            CampusID:     r.CampusID,
+            AwardID:      r.AwardID.String(),
+            AwardName:    r.Award.AwardName,
+            AcademicYear: r.Award.Period.AcademicYear,
+            Semester:     r.Award.Period.Semester,
+            Status:       string(r.Status),
+            CreatedAt:    r.CreatedAt.Format("02 Jan 2006 15:04"),
+            Attachments:  attachmentRes,
+        })
+    }
+    return mapped
+}
+
 func MapToAwardResponse(m *models.Award) responses.AwardResponse {
     if m == nil {
         return responses.AwardResponse{}
