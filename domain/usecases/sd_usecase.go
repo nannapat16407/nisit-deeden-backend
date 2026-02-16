@@ -20,10 +20,11 @@ type SDUseCase struct {
 	s3       s3.S3Service
     announcementRepo repositories.AnnouncementRepository
     user repositories.UserRepository
+    request repositories.RequestRepository
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository) *SDUseCase {
-	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository, requestRepo repositories.RequestRepository) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo, request: requestRepo}
 }
 
 func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, userID uuid.UUID, req requests.CreatePeriodRequest) (*models.Period, error) {
@@ -175,4 +176,18 @@ func (u *SDUseCase) UpdateAnnouncement(ctx context.Context, id uuid.UUID, req re
 
 func (u *SDUseCase) DeleteAnnouncement(ctx context.Context, id uuid.UUID) error {
     return u.announcementRepo.Delete(ctx, id)
+}
+
+func (u *SDUseCase) GetPendingSDApplications(ctx context.Context, userID uuid.UUID) ([]responses.ApplicationResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    requests, err := u.request.FindByStatusAndCampus(ctx, models.StatusPendingSD, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    return utils.MapToApplicationResponses(requests), nil
 }

@@ -232,3 +232,20 @@ func (h *SDHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
         return uuid.Nil, errors.New("internal error: invalid user_id type")
     }
 }
+
+func (h *SDHandler) GetPendingApplications(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetPendingSDApplications(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงรายการใบสมัครที่รอตรวจสอบสำเร็จ",
+        "data":    res,
+    })
+}

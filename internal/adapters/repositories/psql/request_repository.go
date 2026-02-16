@@ -119,3 +119,17 @@ func (r *RequestRepository) GetRequestHistory(ctx context.Context, requestID uui
         
     return &request, err
 }
+
+func (r *RequestRepository) FindByStatusAndCampus(ctx context.Context, status models.RequestStatus, campusID int) ([]*models.Request, error) {
+    var requests []*models.Request
+    
+    err := r.db.WithContext(ctx).
+        Preload("Award").
+        Preload("Award.Period").
+        Preload("Attachments").
+        Where("status = ? AND campus_id = ?", status, campusID).
+        Order("created_at ASC").
+        Find(&requests).Error
+        
+    return requests, err
+}
