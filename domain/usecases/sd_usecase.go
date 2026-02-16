@@ -191,3 +191,27 @@ func (u *SDUseCase) GetPendingSDApplications(ctx context.Context, userID uuid.UU
 
     return utils.MapToApplicationResponses(requests), nil
 }
+
+func (u *SDUseCase) ReviewApplication(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, req requests.ReviewRequest) error {
+    application, err := u.request.GetByID(ctx, requestID)
+    if err != nil {
+        return errors.New("ไม่พบข้อมูลใบสมัคร")
+    }
+
+    sdCampusID, _ := u.user.GetCampusIDByUserID(ctx, userID)
+    if application.CampusID != sdCampusID {
+        return errors.New("คุณไม่มีสิทธิ์จัดการใบสมัครข้ามวิทยาเขต")
+    }
+
+    var nextStatus models.RequestStatus
+    switch req.Action {
+    case "approve":
+        nextStatus = models.StatusPendingCommittee
+    case "need_docs":
+        nextStatus = models.StatusNeedsDocs
+    default:
+        return errors.New("action ไม่ถูกต้อง")
+    }
+
+    return u.request.UpdateStatusWithLog(ctx, requestID, nextStatus, userID, req.Comment)
+}

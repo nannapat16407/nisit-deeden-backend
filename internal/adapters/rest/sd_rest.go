@@ -233,6 +233,7 @@ func (h *SDHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
     }
 }
 
+// GET /api/sd/requests
 func (h *SDHandler) GetPendingApplications(c *fiber.Ctx) error {
     userID, err := h.getUserID(c)
     if err != nil {
@@ -248,4 +249,28 @@ func (h *SDHandler) GetPendingApplications(c *fiber.Ctx) error {
         "message": "ดึงรายการใบสมัครที่รอตรวจสอบสำเร็จ",
         "data":    res,
     })
+}
+
+// POST /api/sd/applications/:id/review
+func (h *SDHandler) ReviewApplication(c *fiber.Ctx) error {
+    requestID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID คำร้องไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    var req requests.ReviewRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบข้อมูลไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.ReviewApplication(c.UserContext(), userID, requestID, req); err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "ดำเนินการพิจารณาเรียบร้อยแล้ว"})
 }

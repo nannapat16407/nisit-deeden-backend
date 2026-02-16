@@ -75,6 +75,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Delete("/announcements/:id", handler.SD.DeleteAnnouncement)
 		// Requests routes
 		sd.Get("/requests", handler.SD.GetPendingApplications)
+		sd.Patch("/requests/:id/review", handler.SD.ReviewApplication)
 	}
 
 	// Department Head Routes
