@@ -298,3 +298,21 @@ func (h *SDHandler) UpdateAwardType(c *fiber.Ctx) error {
 
     return c.JSON(fiber.Map{"message": "แก้ไขประเภทรางวัลเรียบร้อยแล้ว"})
 }
+
+// GET /api/sd/awards
+func (h *SDHandler) GetAvailableAwards(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetAvailableAwards(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลรางวัลสำหรับเลือกประเภทสำเร็จ",
+        "data":    res,
+    })
+}

@@ -240,3 +240,24 @@ func (u *SDUseCase) UpdateAwardType(ctx context.Context, userID uuid.UUID, reque
     comment := fmt.Sprintf("เปลี่ยนประเภทรางวัลจาก %s เป็น %s", application.Award.AwardName, newAward.AwardName)
     return u.request.UpdateAwardWithLog(ctx, requestID, newAwardID, userID, comment)
 }
+
+func (u *SDUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([]responses.AwardDropdownResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    awards, err := u.repo.FindAwardsByCampus(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    res := make([]responses.AwardDropdownResponse, 0)
+    for _, a := range awards {
+        res = append(res, responses.AwardDropdownResponse{
+            AwardID:   a.AwardID.String(),
+            AwardName: a.AwardName,
+        })
+    }
+    return res, nil
+}

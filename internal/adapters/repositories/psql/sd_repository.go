@@ -68,3 +68,14 @@ func (r *SDRepository) GetAwardByID(ctx context.Context, id uuid.UUID) (*models.
     err := r.db.WithContext(ctx).Preload("Period").Preload("Campus").Where("award_id = ?", id).First(&award).Error
     return &award, err
 }
+
+func (r *SDRepository) FindAwardsByCampus(ctx context.Context, campusID int) ([]*models.Award, error) {
+    var awards []*models.Award
+    
+    err := r.db.WithContext(ctx).
+        Where("campus_id = ? AND is_active = ?", campusID, true).
+        Order("award_name ASC").
+        Find(&awards).Error
+        
+    return awards, err
+}

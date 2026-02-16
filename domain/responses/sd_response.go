@@ -13,3 +13,8 @@ type AdminAwardResponse struct {
     AcademicYear    int    `json:"academic_year"`
     Semester        int    `json:"semester"`
 }
+
+type AwardDropdownResponse struct {
+    AwardID   string `json:"id"`
+    AwardName string `json:"name"`
+}
