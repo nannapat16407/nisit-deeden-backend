@@ -30,6 +30,7 @@ const (
 	StatusRejectedViceDean RequestStatus = "REJECTED_BY_VICEDEAN"
 	StatusRejectedDean     RequestStatus = "REJECTED_BY_DEAN"
 	StatusRejectedComm     RequestStatus = "REJECTED_BY_COMMITTEE"
+	StatusCompleted        RequestStatus = "COMPLETED"
 )
 
 // --- Models ---
