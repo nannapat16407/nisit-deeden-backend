@@ -215,3 +215,28 @@ func (u *SDUseCase) ReviewApplication(ctx context.Context, userID uuid.UUID, req
 
     return u.request.UpdateStatusWithLog(ctx, requestID, nextStatus, userID, req.Comment)
 }
+
+func (u *SDUseCase) UpdateAwardType(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, req requests.UpdateAwardTypeRequest) error {
+    application, err := u.request.GetByID(ctx, requestID)
+    if err != nil {
+        return errors.New("ไม่พบข้อมูลใบสมัคร")
+    }
+
+    sdCampusID, _ := u.user.GetCampusIDByUserID(ctx, userID)
+    if application.CampusID != sdCampusID {
+        return errors.New("คุณไม่มีสิทธิ์จัดการใบสมัครข้ามวิทยาเขต")
+    }
+
+    newAwardID, err := uuid.Parse(req.NewAwardID)
+    if err != nil {
+        return errors.New("ID รางวัลใหม่ไม่ถูกต้อง")
+    }
+    
+    newAward, err := u.repo.GetAwardByID(ctx, newAwardID)
+    if err != nil || newAward.CampusID != sdCampusID {
+        return errors.New("ไม่พบข้อมูลรางวัลที่เลือก หรือรางวัลไม่อยู่ในวิทยาเขตของคุณ")
+    }
+
+    comment := fmt.Sprintf("เปลี่ยนประเภทรางวัลจาก %s เป็น %s", application.Award.AwardName, newAward.AwardName)
+    return u.request.UpdateAwardWithLog(ctx, requestID, newAwardID, userID, comment)
+}

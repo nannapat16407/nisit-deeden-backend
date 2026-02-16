@@ -274,3 +274,27 @@ func (h *SDHandler) ReviewApplication(c *fiber.Ctx) error {
 
     return c.JSON(fiber.Map{"message": "ดำเนินการพิจารณาเรียบร้อยแล้ว"})
 }
+
+// PUT /api/sd/requests/:id/award-type
+func (h *SDHandler) UpdateAwardType(c *fiber.Ctx) error {
+    requestID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID คำร้องไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    var req requests.UpdateAwardTypeRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.UpdateAwardType(c.UserContext(), userID, requestID, req); err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "แก้ไขประเภทรางวัลเรียบร้อยแล้ว"})
+}

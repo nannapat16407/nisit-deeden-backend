@@ -133,3 +133,24 @@ func (r *RequestRepository) FindByStatusAndCampus(ctx context.Context, status mo
         
     return requests, err
 }
+
+func (r *RequestRepository) UpdateAwardWithLog(ctx context.Context, requestID uuid.UUID, newAwardID uuid.UUID, actorID uuid.UUID, comment string) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if err := tx.Model(&models.Request{}).
+            Where("request_id = ?", requestID).
+            Update("award_id", newAwardID).Error; err != nil {
+            return err
+        }
+
+        log := models.ApproveLog{
+            ApproveID:  uuid.New(),
+            ApproverID: actorID,
+            RequestID:  requestID,
+            Status:     models.StatusPendingSD,
+            Comment:    comment,
+            Time:       time.Now(),
+        }
+        
+        return tx.Create(log).Error
+    })
+}

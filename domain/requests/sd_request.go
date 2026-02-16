@@ -50,3 +50,7 @@ type UpdateAnnouncementRequest struct {
     Description string `json:"description"`
     IsActive bool   `json:"is_active"`
 }
+
+type UpdateAwardTypeRequest struct {
+    NewAwardID string `json:"new_award_id"`
+}
