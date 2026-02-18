@@ -50,6 +50,8 @@ type Period struct {
 	PeriodEnd    time.Time `gorm:"column:period_end" json:"period_end"`
 	CampusID     int       `gorm:"column:campus_id" json:"campus_id"`
 	Campus       Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
+	CommitteeFileURL string    `gorm:"column:committee_file_url" json:"committee_file_url"`
+	PresidentFileURL   string    `gorm:"column:president_file_url" json:"president_file_url"`
 }
 
 func (Period) TableName() string { return "Period" }
