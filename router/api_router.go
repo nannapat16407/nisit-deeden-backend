@@ -110,4 +110,10 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		dean.Get("/requests", handler.Request.GetDeanRequests)
 		dean.Patch("/requests/:id/review", handler.Request.DeanReview)
 	}
+
+	// Committee Routes
+	committee := protected.Group("/committee")
+	{
+		committee.Get("/requests", handler.Committee.GetPendingRequests)
+	}
 }

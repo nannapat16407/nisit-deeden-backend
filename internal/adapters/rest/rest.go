@@ -8,9 +8,10 @@ type Handler struct {
     DepartmentHead *DepartmentHeadHandler
     Request *RequestHandler
     University *UniversityHandler
+    Committee *CommitteeHandler
 }
 
-func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student *StudentHandler, departmentHead *DepartmentHeadHandler, request *RequestHandler, university *UniversityHandler) *Handler {
+func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student *StudentHandler, departmentHead *DepartmentHeadHandler, request *RequestHandler, university *UniversityHandler, committee *CommitteeHandler) *Handler {
     return &Handler{
         User: user,
         Auth: auth,
@@ -19,5 +20,6 @@ func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student
         DepartmentHead: departmentHead,
         Request: request,
         University: university,
+        Committee: committee,
     }
 }
