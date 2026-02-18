@@ -50,6 +50,7 @@ var ServiceSet = wire.NewSet(
     usecases.ProvideRequestUseCase,
     usecases.ProvideUniversityUseCase,
     usecases.ProvideCommitteeUseCase,
+    usecases.ProvidePresidentUseCase,
     s3.ProvideS3Service,
 )
 
@@ -63,4 +64,5 @@ var HandlerSet = wire.NewSet(
     rest.ProvideRequestHandler,
     rest.ProvideUniversityHandler,
     rest.ProvideCommitteeHandler,
+    rest.ProvidePresidentHandler,
 )

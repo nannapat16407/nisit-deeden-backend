@@ -49,6 +49,8 @@ func InitializeHandler() (*rest.Handler, error) {
 	universityHandler := rest.ProvideUniversityHandler(universityUseCase)
 	committeeUseCase := usecases.ProvideCommitteeUseCase(userRepository, requestRepository)
 	committeeHandler := rest.ProvideCommitteeHandler(committeeUseCase)
-	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler, universityHandler, committeeHandler)
+	presidentUseCase := usecases.ProvidePresidentUseCase(requestRepository, userRepository)
+	presidentHandler := rest.ProvidePresidentHandler(presidentUseCase)
+	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler, universityHandler, committeeHandler, presidentHandler)
 	return handler, nil
 }
