@@ -117,6 +117,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	committee := protected.Group("/committee")
 	{
 		committee.Get("/requests", handler.Committee.GetPendingRequests)
+		committee.Post("/applications/bulk-review", handler.Committee.BulkReview)
 	}
 
 	// President Routes

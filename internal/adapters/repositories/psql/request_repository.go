@@ -168,3 +168,54 @@ func (r *RequestRepository) CheckStudentAppliedInPeriod(ctx context.Context, use
     
     return count > 0, nil
 }
+
+func (r *RequestRepository) BulkUpdateStatus(
+    ctx context.Context, 
+    approveIDs []uuid.UUID, 
+    rejectIDs []uuid.UUID, 
+    approveStatus models.RequestStatus, 
+    rejectStatus models.RequestStatus, 
+    userID uuid.UUID, 
+    comment string, 
+    campusID int,
+) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if len(approveIDs) > 0 {
+            if err := tx.Model(&models.Request{}).
+                Where("request_id IN ? AND campus_id = ?", approveIDs, campusID).
+                Update("status", approveStatus).Error; err != nil {
+                return err
+            }
+            for _, id := range approveIDs {
+                if err := r.createLog(tx, id, approveStatus, userID, comment); err != nil {
+                    return err
+                }
+            }
+        }
+
+        if len(rejectIDs) > 0 {
+            if err := tx.Model(&models.Request{}).
+                Where("request_id IN ? AND campus_id = ?", rejectIDs, campusID).
+                Update("status", rejectStatus).Error; err != nil {
+                return err
+            }
+            for _, id := range rejectIDs {
+                if err := r.createLog(tx, id, rejectStatus, userID, comment); err != nil {
+                    return err
+                }
+            }
+        }
+        return nil
+    })
+}
+
+func (r *RequestRepository) createLog(tx *gorm.DB, requestID uuid.UUID, status models.RequestStatus, actorID uuid.UUID, comment string) error {
+    return tx.Create(&models.ApproveLog{
+        ApproveID:  uuid.New(),
+        RequestID:  requestID,
+        ApproverID: actorID,
+        Status:     status,
+        Comment:    comment,
+        Time:       time.Now(),
+    }).Error
+}

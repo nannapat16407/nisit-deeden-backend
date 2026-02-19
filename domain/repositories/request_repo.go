@@ -16,4 +16,5 @@ type RequestRepository interface {
 	FindByStatusAndCampus(ctx context.Context, status models.RequestStatus, campusID int) ([]*models.Request, error)
 	UpdateAwardWithLog(ctx context.Context, requestID uuid.UUID, newAwardID uuid.UUID, actorID uuid.UUID, comment string) error
 	CheckStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error)
+	BulkUpdateStatus(ctx context.Context, approveIDs []uuid.UUID, rejectIDs []uuid.UUID, approveStatus models.RequestStatus, rejectStatus models.RequestStatus, userID uuid.UUID, comment string, campusID int) error
 }

@@ -29,7 +29,7 @@ const (
 	StatusRejectedHead     RequestStatus = "REJECTED_BY_HEAD"
 	StatusRejectedViceDean RequestStatus = "REJECTED_BY_VICEDEAN"
 	StatusRejectedDean     RequestStatus = "REJECTED_BY_DEAN"
-	StatusRejectedComm     RequestStatus = "REJECTED_BY_COMMITTEE"
+	StatusRejectedCommittee     RequestStatus = "REJECTED_BY_COMMITTEE"
 	StatusCompleted        RequestStatus = "COMPLETED"
 )
 
