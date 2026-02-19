@@ -19,17 +19,20 @@ type StudentUseCase struct {
     repo     repositories.StudentRepository
     userRepo repositories.UserRepository
     s3       s3.S3Service
+    request repositories.RequestRepository
 }
 
 func ProvideStudentUseCase(
     repo repositories.StudentRepository, 
     userRepo repositories.UserRepository,
     s3 s3.S3Service,
+    request repositories.RequestRepository,
 ) *StudentUseCase {
     return &StudentUseCase{
         repo:     repo, 
         userRepo: userRepo,
         s3:       s3,
+        request:  request,
     }
 }
 
@@ -135,4 +138,8 @@ func (u *StudentUseCase) GetStudentProfile(ctx context.Context, userID uuid.UUID
         FacultyName:    dept.Faculty.FacultyName,
         DepartmentName: dept.DepartmentName,
     }, nil
+}
+
+func (u *StudentUseCase) IsStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error) {
+    return u.request.CheckStudentAppliedInPeriod(ctx, userID, periodID)
 }

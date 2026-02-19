@@ -154,3 +154,17 @@ func (r *RequestRepository) UpdateAwardWithLog(ctx context.Context, requestID uu
         return tx.Create(log).Error
     })
 }
+
+func (r *RequestRepository) CheckStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error) {
+    var count int64
+    err := r.db.WithContext(ctx).Table("\"Request\"").
+        Joins("JOIN \"Award\" ON \"Award\".award_id = \"Request\".award_id").
+        Where("\"Request\".request_owner = ? AND \"Award\".period_id = ?", userID, periodID).
+        Count(&count).Error
+
+    if err != nil {
+        return false, err
+    }
+    
+    return count > 0, nil
+}

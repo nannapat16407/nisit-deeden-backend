@@ -15,4 +15,5 @@ type RequestRepository interface {
 	UpdateStatusWithNewAttachment(ctx context.Context, requestID uuid.UUID, status models.RequestStatus, userID uuid.UUID, comment string, newAttachment *models.Attachment) error
 	FindByStatusAndCampus(ctx context.Context, status models.RequestStatus, campusID int) ([]*models.Request, error)
 	UpdateAwardWithLog(ctx context.Context, requestID uuid.UUID, newAwardID uuid.UUID, actorID uuid.UUID, comment string) error
+	CheckStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error)
 }

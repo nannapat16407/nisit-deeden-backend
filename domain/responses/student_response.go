@@ -47,3 +47,7 @@ type ApplicationResponse struct {
     CreatedAt    string               `json:"created_at"`
     Attachments  []AttachmentResponse `json:"attachments"`
 }
+
+type IsAppliedResponse struct {
+    IsApplied bool `json:"is_applied"`
+}

@@ -4,10 +4,11 @@ import (
 	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 )
 
 type StudentHandler struct {
@@ -138,5 +139,32 @@ func (h *StudentHandler) GetProfile(c *fiber.Ctx) error {
     return c.Status(fiber.StatusOK).JSON(fiber.Map{
         "message": "Successfully retrieved profile",
         "data":    profile,
+    })
+}
+
+// GET /api/student/check-application?period_id=xxx
+func (h *StudentHandler) IsAppliedInPeriod(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    periodIDStr := c.Query("period_id")
+    if periodIDStr == "" {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ต้องระบุ period_id"})
+    }
+
+    periodID, err := uuid.Parse(periodIDStr)
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ period_id ไม่ถูกต้อง"})
+    }
+
+    applied, err := h.useCase.IsStudentAppliedInPeriod(c.UserContext(), userID, periodID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(responses.IsAppliedResponse{
+        IsApplied: applied,
     })
 }
