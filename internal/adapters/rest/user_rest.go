@@ -17,13 +17,13 @@ func ProvideUserHandler(useCase *usecases.UserUseCase) *UserHandler {
 }
 
 // POST /admin/users
-func (h *UserHandler) AdminCreateUser(c *fiber.Ctx) error {
+func (h *UserHandler) CreateUser(c *fiber.Ctx) error {
 	var req requests.CreateUserRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid input"})
 	}
 
-	if err := h.useCase.AdminCreateUser(c.Context(), req); err != nil {
+	if err := h.useCase.CreateUser(c.Context(), req); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
 
@@ -31,8 +31,8 @@ func (h *UserHandler) AdminCreateUser(c *fiber.Ctx) error {
 }
 
 // GET /admin/users
-func (h *UserHandler) AdminGetAllUsers(c *fiber.Ctx) error {
-	users, err := h.useCase.AdminGetAllUsers(c.Context())
+func (h *UserHandler) GetAllUsers(c *fiber.Ctx) error {
+	users, err := h.useCase.GetAllUsers(c.Context())
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -40,13 +40,13 @@ func (h *UserHandler) AdminGetAllUsers(c *fiber.Ctx) error {
 }
 
 // GET /admin/users/:id
-func (h *UserHandler) AdminGetUser(c *fiber.Ctx) error {
+func (h *UserHandler) GetUser(c *fiber.Ctx) error {
 	id, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid UUID format"})
 	}
 
-	user, err := h.useCase.AdminGetUser(c.Context(), id)
+	user, err := h.useCase.GetUser(c.Context(), id)
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "User not found"})
 	}
@@ -54,7 +54,7 @@ func (h *UserHandler) AdminGetUser(c *fiber.Ctx) error {
 }
 
 // PUT /admin/users/:id
-func (h *UserHandler) AdminUpdateUser(c *fiber.Ctx) error {
+func (h *UserHandler) UpdateUser(c *fiber.Ctx) error {
 	id, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid UUID format"})
@@ -82,7 +82,7 @@ func (h *UserHandler) AdminUpdateUser(c *fiber.Ctx) error {
         user.ProfileURL = &req.ProfileURL
     }
 
-	if err := h.useCase.AdminUpdateUser(c.Context(), user); err != nil {
+	if err := h.useCase.UpdateUser(c.Context(), user); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
 
@@ -90,13 +90,13 @@ func (h *UserHandler) AdminUpdateUser(c *fiber.Ctx) error {
 }
 
 // DELETE /admin/users/:id
-func (h *UserHandler) AdminDeleteUser(c *fiber.Ctx) error {
+func (h *UserHandler) DeleteUser(c *fiber.Ctx) error {
 	id, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid UUID format"})
 	}
 
-	if err := h.useCase.AdminDeleteUser(c.Context(), id); err != nil {
+	if err := h.useCase.DeleteUser(c.Context(), id); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
 	return c.Status(200).JSON(fiber.Map{"message": "User deleted successfully"})

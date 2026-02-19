@@ -40,7 +40,7 @@ func ProvideStudentUseCase(
 }
 
 func (u *StudentUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([]*models.Award, error) {
-	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+	user, err := u.userRepo.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (u *StudentUseCase) GetMyApplications(ctx context.Context, userID uuid.UUID
 }
 
 func (u *StudentUseCase) GetStudentProfile(ctx context.Context, userID uuid.UUID) (*responses.StudentProfileResponse, error) {
-    user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+    user, err := u.userRepo.GetUserByID(ctx, userID)
     if err != nil {
         return nil, err
     }

@@ -45,8 +45,7 @@ func (r *UserRepository) Delete(ctx context.Context, id uint) error {
 	return r.db.WithContext(ctx).Delete(&models.User{}, id).Error
 }
 
-// AdminGetAllUsers
-func (r *UserRepository) AdminGetAllUsers(ctx context.Context) ([]models.User, error) {
+func (r *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, error) {
 	var users []models.User
 	err := r.db.WithContext(ctx).
 		Preload("Role").
@@ -54,8 +53,7 @@ func (r *UserRepository) AdminGetAllUsers(ctx context.Context) ([]models.User, e
 	return users, err
 }
 
-// AdminGetUserByID
-func (r *UserRepository) AdminGetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
+func (r *UserRepository) GetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
 	var user models.User
 	err := r.db.WithContext(ctx).
 		Preload("Role").
@@ -63,15 +61,13 @@ func (r *UserRepository) AdminGetUserByID(ctx context.Context, id uuid.UUID) (*m
 	return &user, err
 }
 
-// AdminUpdateUser
-func (r *UserRepository) AdminUpdateUser(ctx context.Context, user *models.User) error {
+func (r *UserRepository) UpdateUser(ctx context.Context, user *models.User) error {
 	return r.db.WithContext(ctx).Model(user).
 		Select("Fname", "Lname", "Email", "AssociatedDepartmentID", "RoleID", "AuthProvider", "ProfileURL").
 		Updates(user).Error
 }
 
-// AdminDeleteUser (Soft Delete)
-func (r *UserRepository) AdminDeleteUser(ctx context.Context, id uuid.UUID) error {
+func (r *UserRepository) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Delete(&models.User{}, "user_id = ?", id).Error
 }
 

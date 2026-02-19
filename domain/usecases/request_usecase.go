@@ -29,7 +29,7 @@ func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo reposit
 }
 
 func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.ReviewRequest) error {
-    approver, _ := u.userRepo.AdminGetUserByID(ctx, userID)
+    approver, _ := u.userRepo.GetUserByID(ctx, userID)
     request, _ := u.repo.GetByID(ctx, requestID)
 
     var nextStatus models.RequestStatus
@@ -55,7 +55,7 @@ func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, re
 }
 
 func (u *RequestUseCase) DeanReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.DeanReviewRequest) error {
-	approver, _ := u.userRepo.AdminGetUserByID(ctx, userID)
+	approver, _ := u.userRepo.GetUserByID(ctx, userID)
 	request, _ := u.repo.GetByID(ctx, requestID)
 
 	if approver.Role.RoleName != "DEAN" {
@@ -95,7 +95,7 @@ func (u *RequestUseCase) DeanReviewRequest(ctx context.Context, userID uuid.UUID
 }
 
 func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]responses.FacultyRequestResponse, error) {
-    user, err := u.userRepo.AdminGetUserByID(ctx, viceDeanID)
+    user, err := u.userRepo.GetUserByID(ctx, viceDeanID)
     if err != nil || user.RefType != models.RefFaculty {
         return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์ในระดับคณะ")
     }
@@ -111,7 +111,7 @@ func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID 
 }
 
 func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUID) ([]responses.FacultyRequestResponse, error) {
-    user, err := u.userRepo.AdminGetUserByID(ctx, deanID)
+    user, err := u.userRepo.GetUserByID(ctx, deanID)
     if err != nil || user.RefType != models.RefFaculty {
         return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์เข้าถึงข้อมูลระดับคณะ")
     }

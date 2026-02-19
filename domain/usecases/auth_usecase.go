@@ -87,7 +87,7 @@ func (u *AuthUseCase) HandleGoogleCallback(ctx context.Context, code string) (*r
 }
 
 func (u *AuthUseCase) GetUserInfo(ctx context.Context, userID uuid.UUID) (*responses.UserInfo, error) {
-	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+	user, err := u.userRepo.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
