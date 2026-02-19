@@ -51,6 +51,9 @@ func InitializeHandler() (*rest.Handler, error) {
 	committeeHandler := rest.ProvideCommitteeHandler(committeeUseCase)
 	presidentUseCase := usecases.ProvidePresidentUseCase(requestRepository, userRepository)
 	presidentHandler := rest.ProvidePresidentHandler(presidentUseCase)
-	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler, universityHandler, committeeHandler, presidentHandler)
+	periodRepository := psql.ProvidePeriodRepository(gormDB)
+	uploadUseCase := usecases.ProvideUploadUseCase(periodRepository, s3Service)
+	uploadHandler := rest.ProvideUploadHandler(uploadUseCase)
+	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler, universityHandler, committeeHandler, presidentHandler, uploadHandler)
 	return handler, nil
 }
