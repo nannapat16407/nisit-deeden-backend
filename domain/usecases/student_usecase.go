@@ -19,7 +19,8 @@ type StudentUseCase struct {
     repo     repositories.StudentRepository
     userRepo repositories.UserRepository
     s3       s3.S3Service
-    request repositories.RequestRepository
+    request  repositories.RequestRepository
+    sdRepo   repositories.SDRepository
 }
 
 func ProvideStudentUseCase(
@@ -27,12 +28,14 @@ func ProvideStudentUseCase(
     userRepo repositories.UserRepository,
     s3 s3.S3Service,
     request repositories.RequestRepository,
+    sdRepo repositories.SDRepository,
 ) *StudentUseCase {
     return &StudentUseCase{
         repo:     repo, 
         userRepo: userRepo,
         s3:       s3,
         request:  request,
+        sdRepo:   sdRepo,
     }
 }
 
@@ -142,4 +145,31 @@ func (u *StudentUseCase) GetStudentProfile(ctx context.Context, userID uuid.UUID
 
 func (u *StudentUseCase) IsStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error) {
     return u.request.CheckStudentAppliedInPeriod(ctx, userID, periodID)
+}
+
+func (u *StudentUseCase) GetCurrentPeriodAwards(ctx context.Context, userID uuid.UUID) (*responses.PeriodAwardsResponse, error) {
+    campusID, _ := u.userRepo.GetCampusIDByUserID(ctx, userID)
+    period, err := u.sdRepo.GetCurrentPeriodWithAwards(ctx, campusID)
+    if err != nil {
+        return nil, errors.New("ไม่มีช่วงเวลาการสมัครที่เปิดอยู่ในขณะนี้")
+    }
+
+    awardResponses := make([]responses.AwardResponse, 0)
+    for _, a := range period.Awards {
+        awardResponses = append(awardResponses, responses.AwardResponse{
+            AwardID:         a.AwardID.String(),
+            AwardName:       a.AwardName,
+            AwardType:       a.AwardType,
+            Description:     a.Description,
+            IsActive:        a.IsActive,
+            AcademicYear:    period.AcademicYear,
+            Semester:        period.Semester,
+            TemplateFileURL: a.TemplateFileURL,
+        })
+    }
+
+    return &responses.PeriodAwardsResponse{
+        PeriodID: period.PeriodID.String(),
+        Awards:   awardResponses,
+    }, nil
 }

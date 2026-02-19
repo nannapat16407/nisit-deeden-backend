@@ -52,6 +52,7 @@ type Period struct {
 	Campus       Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
 	CommitteeFileURL string    `gorm:"column:committee_file_url" json:"committee_file_url"`
 	PresidentFileURL   string    `gorm:"column:president_file_url" json:"president_file_url"`
+	Awards       []Award   `gorm:"foreignKey:PeriodID"`
 }
 
 func (Period) TableName() string { return "Period" }

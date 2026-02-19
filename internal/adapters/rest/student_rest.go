@@ -168,3 +168,21 @@ func (h *StudentHandler) IsAppliedInPeriod(c *fiber.Ctx) error {
         IsApplied: applied,
     })
 }
+
+// GET /api/student/current-awards
+func (h *StudentHandler) GetCurrentPeriodAwards(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    response, err := h.useCase.GetCurrentPeriodAwards(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "Fetched current period awards for your campus",
+        "data":    response,
+    })
+}

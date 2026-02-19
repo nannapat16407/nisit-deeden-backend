@@ -18,4 +18,5 @@ type SDRepository interface {
     DeleteAward(ctx context.Context, id uuid.UUID) error
 	GetAwardByID(ctx context.Context, id uuid.UUID) (*models.Award, error)
 	FindAwardsByCampus(ctx context.Context, campusID int) ([]*models.Award, error)
+	GetCurrentPeriodWithAwards(ctx context.Context, campusID int) (*models.Period, error)
 }
