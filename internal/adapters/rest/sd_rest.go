@@ -19,7 +19,7 @@ func ProvideSDHandler(useCase *usecases.SDUseCase) *SDHandler {
 }
 
 // POST /api/sd/periods
-func (h *SDHandler) AdminCreatePeriod(c *fiber.Ctx) error {
+func (h *SDHandler) CreatePeriod(c *fiber.Ctx) error {
     userID, err := h.getUserID(c)
     if err != nil {
         return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
@@ -30,7 +30,7 @@ func (h *SDHandler) AdminCreatePeriod(c *fiber.Ctx) error {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid input format"})
     }
 
-    period, err := h.useCase.AdminCreatePeriod(c.UserContext(), userID, req)
+    period, err := h.useCase.CreatePeriod(c.UserContext(), userID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
@@ -42,8 +42,8 @@ func (h *SDHandler) AdminCreatePeriod(c *fiber.Ctx) error {
 }
 
 // GET /api/sd/periods
-func (h *SDHandler) AdminGetAllPeriods(c *fiber.Ctx) error {
-    periods, err := h.useCase.AdminGetAllPeriods(c.Context())
+func (h *SDHandler) GetAllPeriods(c *fiber.Ctx) error {
+    periods, err := h.useCase.GetAllPeriods(c.Context())
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
@@ -53,7 +53,7 @@ func (h *SDHandler) AdminGetAllPeriods(c *fiber.Ctx) error {
 }
 
 // PUT /api/sd/periods/:id
-func (h *SDHandler) AdminUpdatePeriod(c *fiber.Ctx) error {
+func (h *SDHandler) UpdatePeriod(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
@@ -62,26 +62,26 @@ func (h *SDHandler) AdminUpdatePeriod(c *fiber.Ctx) error {
     if err := c.BodyParser(&req); err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid body"})
     }
-    if err := h.useCase.AdminUpdatePeriod(c.Context(), id, req); err != nil {
+    if err := h.useCase.UpdatePeriod(c.Context(), id, req); err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
     return c.JSON(fiber.Map{"message": "Period updated successfully"})
 }
 
 // DELETE /api/sd/periods/:id
-func (h *SDHandler) AdminDeletePeriod(c *fiber.Ctx) error {
+func (h *SDHandler) DeletePeriod(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
     }
-    if err := h.useCase.AdminDeletePeriod(c.Context(), id); err != nil {
+    if err := h.useCase.DeletePeriod(c.Context(), id); err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
     return c.Status(204).JSON(nil)
 }
 
 // POST /api/sd/awards
-func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
+func (h *SDHandler) CreateAward(c *fiber.Ctx) error {
     userID, err := h.getUserID(c)
     if err != nil {
         return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
@@ -101,20 +101,20 @@ func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
         req.TemplateFile = file
     }
 
-    award, err := h.useCase.AdminCreateAward(c.UserContext(), userID, req)
+    award, err := h.useCase.CreateAward(c.UserContext(), userID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
 
     return c.Status(201).JSON(fiber.Map{
         "message": "Award created successfully",
-        "data":    utils.MapToAdminAwardResponse(award),
+        "data":    utils.MapToSDAwardResponse(award),
     })
 }
 
 
 // PUT /api/sd/awards/:id
-func (h *SDHandler) AdminUpdateAward(c *fiber.Ctx) error {
+func (h *SDHandler) UpdateAward(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ ID ไม่ถูกต้อง"})
@@ -133,24 +133,24 @@ func (h *SDHandler) AdminUpdateAward(c *fiber.Ctx) error {
     file, _ := c.FormFile("template_file")
     req.TemplateFile = file
 
-    updatedAward, err := h.useCase.AdminUpdateAward(c.UserContext(), id, req)
+    updatedAward, err := h.useCase.UpdateAward(c.UserContext(), id, req)
     if err != nil {
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
 
     return c.JSON(fiber.Map{
         "message": "Award updated successfully",
-        "data":    utils.MapToAdminAwardResponse(updatedAward),
+        "data":    utils.MapToSDAwardResponse(updatedAward),
     })
 }
 
 // DELETE /api/sd/awards/:id
-func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
+func (h *SDHandler) DeleteAward(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
     }
-    if err := h.useCase.AdminDeleteAward(c.Context(), id); err != nil {
+    if err := h.useCase.DeleteAward(c.Context(), id); err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
     return c.Status(204).JSON(nil)

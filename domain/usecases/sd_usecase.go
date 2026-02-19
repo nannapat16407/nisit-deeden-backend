@@ -21,16 +21,29 @@ type SDUseCase struct {
     announcementRepo repositories.AnnouncementRepository
     user repositories.UserRepository
     request repositories.RequestRepository
+    periodRepo repositories.PeriodRepository
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository, requestRepo repositories.RequestRepository) *SDUseCase {
-	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo, request: requestRepo}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository, requestRepo repositories.RequestRepository, periodRepo repositories.PeriodRepository) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo, request: requestRepo, periodRepo: periodRepo}
 }
 
-func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, userID uuid.UUID, req requests.CreatePeriodRequest) (*models.Period, error) {
+func (u *SDUseCase) CreatePeriod(ctx context.Context, userID uuid.UUID, req requests.CreatePeriodRequest) (*models.Period, error) {
     campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
     if err != nil {
         return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
+
+    if req.PeriodStart.After(req.PeriodEnd) {
+        return nil, errors.New("วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด")
+    }
+
+    isOverlapping, err := u.periodRepo.CheckOverlap(ctx, campusID, req.PeriodStart, req.PeriodEnd)
+    if err != nil {
+        return nil, fmt.Errorf("error checking overlap: %w", err)
+    }
+    if isOverlapping {
+        return nil, errors.New("ช่วงเวลาการสมัครนี้ทับซ้อนกับช่วงเวลาที่มีอยู่แล้วในระบบ")
     }
 
     period := &models.Period{
@@ -49,11 +62,11 @@ func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, userID uuid.UUID, req
     return period, nil
 }
 
-func (u *SDUseCase) AdminGetAllPeriods(ctx context.Context) ([]*models.Period, error) {
+func (u *SDUseCase) GetAllPeriods(ctx context.Context) ([]*models.Period, error) {
 	return u.repo.FindAllPeriods(ctx)
 }
 
-func (u *SDUseCase) AdminCreateAward(ctx context.Context, userID uuid.UUID, req requests.CreateAwardRequest) (*models.Award, error) {
+func (u *SDUseCase) CreateAward(ctx context.Context, userID uuid.UUID, req requests.CreateAwardRequest) (*models.Award, error) {
     campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
     if err != nil {
         return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
@@ -88,21 +101,39 @@ func (u *SDUseCase) AdminCreateAward(ctx context.Context, userID uuid.UUID, req 
     return award, nil
 }
 
-func (u *SDUseCase) AdminUpdatePeriod(ctx context.Context, id uuid.UUID, req requests.UpdatePeriodRequest) error {
+func (u *SDUseCase) UpdatePeriod(ctx context.Context, id uuid.UUID, req requests.UpdatePeriodRequest) error {
+    existingPeriod, err := u.periodRepo.GetPeriodByID(ctx, id)
+    if err != nil {
+        return fmt.Errorf("ไม่พบช่วงเวลาที่ต้องการแก้ไข: %w", err)
+    }
+
+    if req.PeriodStart.After(req.PeriodEnd) {
+        return errors.New("วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด")
+    }
+
+    isOverlapping, err := u.periodRepo.CheckOverlapExcludeID(ctx, existingPeriod.CampusID, req.PeriodStart, req.PeriodEnd, id)
+    if err != nil {
+        return fmt.Errorf("error checking overlap: %w", err)
+    }
+    if isOverlapping {
+        return errors.New("ช่วงเวลาใหม่ที่ระบุทับซ้อนกับช่วงเวลาอื่นที่มีอยู่แล้ว")
+    }
+
     period := &models.Period{
         AcademicYear: req.AcademicYear,
         Semester:     req.Semester,
         PeriodStart:  req.PeriodStart,
         PeriodEnd:    req.PeriodEnd,
     }
+    
     return u.repo.UpdatePeriod(ctx, id, period)
 }
 
-func (u *SDUseCase) AdminDeletePeriod(ctx context.Context, id uuid.UUID) error {
+func (u *SDUseCase) DeletePeriod(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeletePeriod(ctx, id)
 }
 
-func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requests.UpdateAwardRequest) (*models.Award, error) {
+func (u *SDUseCase) UpdateAward(ctx context.Context, id uuid.UUID, req requests.UpdateAwardRequest) (*models.Award, error) {
     award, err := u.repo.GetAwardByID(ctx, id)
     if err != nil {
         return nil, errors.New("ไม่พบข้อมูลรางวัลที่ต้องการอัปเดต")
@@ -131,7 +162,7 @@ func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requ
     return award, nil
 }
 
-func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {
+func (u *SDUseCase) DeleteAward(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeleteAward(ctx, id)
 }
 

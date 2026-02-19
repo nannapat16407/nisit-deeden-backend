@@ -86,12 +86,12 @@ func MapToAwardResponses(awards []*models.Award) []responses.AwardResponse {
     return mapped
 }
 
-func MapToAdminAwardResponse(m *models.Award) responses.AdminAwardResponse {
+func MapToSDAwardResponse(m *models.Award) responses.SDAwardResponse {
     if m == nil {
-        return responses.AdminAwardResponse{}
+        return responses.SDAwardResponse{}
     }
 
-    return responses.AdminAwardResponse{
+    return responses.SDAwardResponse{
         AwardID:         m.AwardID.String(),
         CampusID:        m.CampusID,
         AwardType:       m.AwardType,

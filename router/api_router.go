@@ -63,14 +63,14 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	sd := protected.Group("/sd")
 	{
 		// period routes
-		sd.Post("/periods", handler.SD.AdminCreatePeriod)
-		sd.Get("/periods", handler.SD.AdminGetAllPeriods)
-		sd.Put("/periods/:id", handler.SD.AdminUpdatePeriod)
-		sd.Delete("/periods/:id", handler.SD.AdminDeletePeriod)
+		sd.Post("/periods", handler.SD.CreatePeriod)
+		sd.Get("/periods", handler.SD.GetAllPeriods)
+		sd.Put("/periods/:id", handler.SD.UpdatePeriod)
+		sd.Delete("/periods/:id", handler.SD.DeletePeriod)
 		// award routes
-		sd.Post("/awards", handler.SD.AdminCreateAward)
-		sd.Put("/awards/:id", handler.SD.AdminUpdateAward)
-		sd.Delete("/awards/:id", handler.SD.AdminDeleteAward)
+		sd.Post("/awards", handler.SD.CreateAward)
+		sd.Put("/awards/:id", handler.SD.UpdateAward)
+		sd.Delete("/awards/:id", handler.SD.DeleteAward)
 		sd.Get("/awards", handler.SD.GetAvailableAwards)
 		// announcement routes
 		sd.Post("/announcements", handler.SD.CreateAnnouncement)

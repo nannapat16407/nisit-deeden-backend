@@ -34,7 +34,8 @@ func InitializeHandler() (*rest.Handler, error) {
 	}
 	announcementRepository := psql.ProvideAnnouncementRepository(gormDB)
 	requestRepository := psql.ProvideRequestRepository(gormDB)
-	sdUseCase := usecases.ProvideSDUseCase(sdRepository, s3Service, announcementRepository, userRepository, requestRepository)
+	periodRepository := psql.ProvidePeriodRepository(gormDB)
+	sdUseCase := usecases.ProvideSDUseCase(sdRepository, s3Service, announcementRepository, userRepository, requestRepository, periodRepository)
 	sdHandler := rest.ProvideSDHandler(sdUseCase)
 	studentRepository := psql.ProvideStudentRepository(gormDB)
 	studentUseCase := usecases.ProvideStudentUseCase(studentRepository, userRepository, s3Service, requestRepository, sdRepository)
@@ -51,7 +52,6 @@ func InitializeHandler() (*rest.Handler, error) {
 	committeeHandler := rest.ProvideCommitteeHandler(committeeUseCase)
 	presidentUseCase := usecases.ProvidePresidentUseCase(requestRepository, userRepository)
 	presidentHandler := rest.ProvidePresidentHandler(presidentUseCase)
-	periodRepository := psql.ProvidePeriodRepository(gormDB)
 	uploadUseCase := usecases.ProvideUploadUseCase(periodRepository, s3Service)
 	uploadHandler := rest.ProvideUploadHandler(uploadUseCase)
 	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler, universityHandler, committeeHandler, presidentHandler, uploadHandler)

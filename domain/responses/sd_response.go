@@ -1,6 +1,6 @@
 package responses
 
-type AdminAwardResponse struct {
+type SDAwardResponse struct {
     AwardID         string `json:"award_id"`
     CampusID        int    `json:"campus_id"`
     AwardType       string `json:"award_type"`
