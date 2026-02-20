@@ -391,3 +391,12 @@ func (u *SDUseCase) GetPeriodDetail(ctx context.Context, userID uuid.UUID, perio
 
     return utils.MapToPeriodDetailResponse(period), nil
 }
+
+func (u *SDUseCase) GetAnnouncementDetail(ctx context.Context, id uuid.UUID) (*responses.AnnouncementResponse, error) {
+    announcement, err := u.announcementRepo.GetAnnouncementByID(ctx, id)
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลประกาศ หรือประกาศยังไม่ถูกเผยแพร่")
+    }
+
+    return utils.MapToAnnouncementResponse(announcement), nil
+}

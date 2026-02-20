@@ -51,3 +51,18 @@ func (r *AnnouncementRepository) FindPublicAnnouncements(ctx context.Context, ca
         
     return announcements, err
 }
+
+func (r *AnnouncementRepository) GetAnnouncementByID(ctx context.Context, id uuid.UUID) (*models.Announcement, error) {
+    var announcement models.Announcement
+    
+    err := r.db.WithContext(ctx).
+        Preload("Campus").
+        Where("announcement_id = ?", id).
+        First(&announcement).Error
+        
+    if err != nil {
+        return nil, err
+    }
+    
+    return &announcement, nil
+}

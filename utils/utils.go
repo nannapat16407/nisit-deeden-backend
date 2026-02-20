@@ -266,3 +266,19 @@ func formatCampusName(id int, name string) string {
 	}
 	return name
 }
+
+func MapToAnnouncementResponse(a *models.Announcement) *responses.AnnouncementResponse {
+	campusName := a.Campus.CampusName
+	if a.CampusID == 0 {
+		campusName = "ส่วนกลาง (มหาวิทยาลัย)"
+	}
+
+	return &responses.AnnouncementResponse{
+		AnnouncementID: a.AnnouncementID.String(),
+		Title:          a.Title,
+		Description:    a.Description,
+		IsActive:       a.IsActive,
+		CampusName:     campusName,
+		CreatedAt:      a.CreatedAt.Format(time.RFC3339),
+	}
+}

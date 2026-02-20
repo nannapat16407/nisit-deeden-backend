@@ -14,4 +14,5 @@ type AnnouncementRepository interface {
     Update(ctx context.Context, announcement *models.Announcement) error
     Delete(ctx context.Context, id uuid.UUID) error
     FindPublicAnnouncements(ctx context.Context, campusID int) ([]*models.Announcement, error)
+    GetAnnouncementByID(ctx context.Context, id uuid.UUID) (*models.Announcement, error)
 }

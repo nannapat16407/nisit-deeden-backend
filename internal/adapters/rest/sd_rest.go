@@ -385,3 +385,21 @@ func (h *SDHandler) GetPeriodByID(c *fiber.Ctx) error {
         "data":    res,
     })
 }
+
+// GET /api/announcements/:id
+func (h *SDHandler) GetAnnouncementByID(c *fiber.Ctx) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "ID ของประกาศไม่ถูกต้อง"})
+	}
+
+	res, err := h.useCase.GetAnnouncementDetail(c.UserContext(), id)
+	if err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "ดึงข้อมูลประกาศสำเร็จ",
+		"data":    res,
+	})
+}

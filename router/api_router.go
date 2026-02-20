@@ -43,9 +43,6 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	// Required Auth
 	protected := api.Group("")
 	protected.Use(middlewares.RequiredAuthMiddleware(config.JWTSecret, encryptor))
-
-	// Announcement Routes
-	protected.Get("/announcements", handler.SD.GetPublicAnnouncements)
 	
 	// Student Routes
 	student := protected.Group("/student")
@@ -79,6 +76,8 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Post("/announcements", handler.SD.CreateAnnouncement)
 		sd.Put("/announcements/:id", handler.SD.UpdateAnnouncement)
 		sd.Delete("/announcements/:id", handler.SD.DeleteAnnouncement)
+		sd.Get("/announcements", handler.SD.GetPublicAnnouncements)
+		sd.Get("/announcements/:id", handler.SD.GetAnnouncementByID)
 		// Requests routes
 		sd.Get("/requests", handler.SD.GetPendingApplications)
 		sd.Patch("/requests/:id/review", handler.SD.ReviewApplication)
