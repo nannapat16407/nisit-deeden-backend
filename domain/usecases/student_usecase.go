@@ -60,15 +60,26 @@ func (u *StudentUseCase) SubmitApplication(
     userID uuid.UUID, 
     req requests.CreateApplicationRequest,
 ) (*models.Request, error) {
-	exists, err := u.repo.ExistsByOwnerAndAward(ctx, userID, req.AwardID)
+    exists, err := u.repo.ExistsByOwnerAndAward(ctx, userID, req.AwardID)
     if err != nil {
         return nil, err
     }
     if exists {
-        return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว ไม่สามารถส่งซ้ำได้")
-	}
+        return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว")
+    }
     
     requestID := uuid.New()
+
+    var fileURL string
+    if req.File != nil {
+        uploadPath := fmt.Sprintf("applications/%s/%s", requestID.String(), req.File.Filename)
+        
+        url, err := u.s3.UploadFile(ctx, req.File, uploadPath)
+        if err != nil {
+            return nil, fmt.Errorf("failed to upload file: %v", err)
+        }
+        fileURL = url
+    }
 
     application := &models.Request{
         RequestID:    requestID,
@@ -78,31 +89,20 @@ func (u *StudentUseCase) SubmitApplication(
         AwardID:      req.AwardID,
         Status:       models.StatusPendingHead,
     }
-	
 
-    var attachments []models.Attachment
-    for _, fileHeader := range req.Files {
-        uploadPath := fmt.Sprintf("applications/%s", requestID.String())
-        fileURL, err := u.s3.UploadFile(ctx, fileHeader, uploadPath)
-        if err != nil {
-            return nil, fmt.Errorf("failed to upload file %s: %v", fileHeader.Filename, err)
-        }
-
-        attachment := models.Attachment{
-            RequestID:    requestID,
-            AttachmentID: uuid.New(),
-            FileType:     "application/pdf",
-            FileURL:      fileURL,
-            CreatedAt:    time.Now(),
-        }
-        attachments = append(attachments, attachment)
+    attachment := models.Attachment{
+        RequestID:    requestID,
+        AttachmentID: uuid.New(),
+        FileType:     req.File.Header.Get("Content-Type"),
+        FileURL:      fileURL,
+        CreatedAt:    time.Now(),
     }
 
-    application.Attachments = attachments
-
-    if err := u.repo.CreateRequestWithAttachments(ctx, application, attachments); err != nil {
+    application.Attachments = []models.Attachment{attachment}
+    if err := u.repo.CreateRequestWithAttachments(ctx, application, []models.Attachment{attachment}); err != nil {
         return nil, err
     }
+
     return application, nil
 }
 

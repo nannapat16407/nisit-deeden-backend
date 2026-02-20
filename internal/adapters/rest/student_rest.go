@@ -58,7 +58,6 @@ func (h *StudentHandler) GetAwards(c *fiber.Ctx) error {
     })
 }
 
-// POST /api/student/apply
 func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
     userID, err := h.getUserID(c)
     if err != nil {
@@ -71,23 +70,23 @@ func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
         return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": "invalid award_id format"})
     }
 
-    form, err := c.MultipartForm()
+    file, err := c.FormFile("file") 
     if err != nil {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "failed to parse multipart form"})
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "กรุณาแนบไฟล์ประกอบการสมัคร"})
     }
-    files := form.File["files"]
 
     req := requests.CreateApplicationRequest{
         CampusID: campusID,
         AwardID:  awardID,
-        Files:    files,
+        File:     file,
     }
 
     if req.AwardID == uuid.Nil {
         return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "award_id is required"})
     }
-    if len(req.Files) == 0 {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "at least one file is required"})
+
+    if req.File == nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "กรุณาแนบไฟล์"})
     }
 
     result, err := h.useCase.SubmitApplication(c.UserContext(), userID, req)
@@ -97,6 +96,7 @@ func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
         }
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
+    
     response := utils.MapToSubmitResponse(result)
 
     return c.Status(fiber.StatusCreated).JSON(fiber.Map{
