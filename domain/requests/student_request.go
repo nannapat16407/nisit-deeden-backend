@@ -9,5 +9,5 @@ import (
 type CreateApplicationRequest struct {
     CampusID int                   `form:"campus_id"` 
     AwardID  uuid.UUID             `form:"award_id"`
-    Files    []*multipart.FileHeader `form:"files"`
+    File     *multipart.FileHeader `form:"file"`
 }
