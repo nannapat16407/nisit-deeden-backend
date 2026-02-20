@@ -290,5 +290,6 @@ func MapToPeriodResponse(p *models.Period) responses.PeriodResponse {
         Semester:     p.Semester,
         StartDate:    p.PeriodStart.Format(time.RFC3339),
         EndDate:      p.PeriodEnd.Format(time.RFC3339),
+        IsActive:     p.IsActive,
     }
 }

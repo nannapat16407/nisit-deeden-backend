@@ -53,6 +53,7 @@ type Period struct {
 	CommitteeFileURL string    `gorm:"column:committee_file_url" json:"committee_file_url"`
 	PresidentFileURL   string    `gorm:"column:president_file_url" json:"president_file_url"`
 	Awards       []Award   `gorm:"foreignKey:PeriodID"`
+	IsActive     bool      `gorm:"column:is_active" json:"is_active"`
 }
 
 func (Period) TableName() string { return "Period" }

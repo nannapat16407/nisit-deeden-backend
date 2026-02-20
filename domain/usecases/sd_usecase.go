@@ -53,6 +53,7 @@ func (u *SDUseCase) CreatePeriod(ctx context.Context, userID uuid.UUID, req requ
         PeriodStart:  req.PeriodStart,
         PeriodEnd:    req.PeriodEnd,
         CampusID:     campusID,
+        IsActive:     req.IsActive,
     }
 
     if err := u.repo.SavePeriod(ctx, period); err != nil {
@@ -149,6 +150,7 @@ func (u *SDUseCase) UpdatePeriod(ctx context.Context, id uuid.UUID, req requests
         Semester:     req.Semester,
         PeriodStart:  req.PeriodStart,
         PeriodEnd:    req.PeriodEnd,
+        IsActive:     req.IsActive,
     }
     
     return u.repo.UpdatePeriod(ctx, id, period)

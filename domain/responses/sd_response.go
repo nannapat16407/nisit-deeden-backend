@@ -39,6 +39,7 @@ type PeriodResponse struct {
     Semester     int    `json:"semester"`
     StartDate    string `json:"start_date"`
     EndDate      string `json:"end_date"`
+    IsActive     bool   `json:"is_active"`
 }
 
 type PeriodDetailResponse struct {
