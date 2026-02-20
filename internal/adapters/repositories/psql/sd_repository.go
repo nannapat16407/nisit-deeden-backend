@@ -2,6 +2,7 @@ package psql
 
 import (
 	"context"
+	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
@@ -67,4 +68,32 @@ func (r *SDRepository) GetAwardByID(ctx context.Context, id uuid.UUID) (*models.
     var award models.Award
     err := r.db.WithContext(ctx).Preload("Period").Preload("Campus").Where("award_id = ?", id).First(&award).Error
     return &award, err
+}
+
+func (r *SDRepository) FindAwardsByCampus(ctx context.Context, campusID int) ([]*models.Award, error) {
+    var awards []*models.Award
+    
+    err := r.db.WithContext(ctx).
+        Where("campus_id = ? AND is_active = ?", campusID, true).
+        Order("award_name ASC").
+        Find(&awards).Error
+        
+    return awards, err
+}
+
+func (r *SDRepository) GetCurrentPeriodWithAwards(ctx context.Context, campusID int) (*models.Period, error) {
+    var period models.Period
+    
+    err := r.db.WithContext(ctx).
+        Preload("Awards", "is_active = ?", true).
+        Preload("Awards.Campus").
+        Where("? BETWEEN period_start AND period_end AND (campus_id = ? OR campus_id = 0)", 
+            time.Now(), campusID).
+        First(&period).Error
+
+    if err != nil {
+        return nil, err
+    }
+    
+    return &period, nil
 }

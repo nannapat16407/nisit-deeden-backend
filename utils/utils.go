@@ -34,6 +34,33 @@ func MapToSubmitResponses(requests []*models.Request) []responses.SubmitApplicat
     return mapped
 }
 
+func MapToApplicationResponses(requests []*models.Request) []responses.ApplicationResponse {
+    mapped := make([]responses.ApplicationResponse, 0)
+    
+    for _, r := range requests {
+        attachmentRes := make([]responses.AttachmentResponse, 0)
+        for _, att := range r.Attachments {
+            attachmentRes = append(attachmentRes, responses.AttachmentResponse{
+                AttachmentID: att.AttachmentID.String(),
+                FileURL:      att.FileURL,
+            })
+        }
+
+        mapped = append(mapped, responses.ApplicationResponse{
+            RequestID:    r.RequestID.String(),
+            CampusID:     r.CampusID,
+            AwardID:      r.AwardID.String(),
+            AwardName:    r.Award.AwardName,
+            AcademicYear: r.Award.Period.AcademicYear,
+            Semester:     r.Award.Period.Semester,
+            Status:       string(r.Status),
+            CreatedAt:    r.CreatedAt.Format("02 Jan 2006 15:04"),
+            Attachments:  attachmentRes,
+        })
+    }
+    return mapped
+}
+
 func MapToAwardResponse(m *models.Award) responses.AwardResponse {
     if m == nil {
         return responses.AwardResponse{}
@@ -59,12 +86,12 @@ func MapToAwardResponses(awards []*models.Award) []responses.AwardResponse {
     return mapped
 }
 
-func MapToAdminAwardResponse(m *models.Award) responses.AdminAwardResponse {
+func MapToSDAwardResponse(m *models.Award) responses.SDAwardResponse {
     if m == nil {
-        return responses.AdminAwardResponse{}
+        return responses.SDAwardResponse{}
     }
 
-    return responses.AdminAwardResponse{
+    return responses.SDAwardResponse{
         AwardID:         m.AwardID.String(),
         CampusID:        m.CampusID,
         AwardType:       m.AwardType,
@@ -77,4 +104,122 @@ func MapToAdminAwardResponse(m *models.Award) responses.AdminAwardResponse {
         AcademicYear:    m.Period.AcademicYear,
         Semester:        m.Period.Semester,
     }
+}
+
+func MapToRequestDetailResponse(m *models.Request) responses.RequestDetailResponse {
+    statusThaiMap := map[string]string{
+        "PENDING_HEAD":          "รอหัวหน้าภาควิชาพิจารณา",
+        "PENDING_VICEDEAN":      "รอรองคณบดีพิจารณา",
+        "PENDING_DEAN":          "รอคณบดีพิจารณา",
+        "PENDING_SD":            "รอกองพัฒนานิสิตพิจารณา",
+        "PENDING_COMMITTEE":     "รอคณะกรรมการพิจารณา",
+        "PENDING_PRESIDENT":     "รออธิการบดีพิจารณา",
+        "NEEDS_DOCS":            "ขอเอกสารเพิ่มเติม (โปรดแก้ไข)",
+        "REJECTED_BY_HEAD":      "ถูกปฏิเสธโดยหัวหน้าภาควิชา",
+        "REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
+        "REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
+        "REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+    }
+
+    timeline := []responses.TimelineLog{}
+    for _, l := range m.Logs {
+        timeline = append(timeline, responses.TimelineLog{
+            Action:       string(l.Status), 
+            Comment:      l.Comment,
+            ApproverName: l.Approver.Fname + " " + l.Approver.Lname,
+            Timestamp:    l.Time, 
+        })
+    }
+
+    return responses.RequestDetailResponse{
+        RequestID:    m.RequestID.String(),
+        AwardName:    m.Award.AwardName,
+        AcademicYear: m.Award.Period.AcademicYear,
+        Semester:     m.Award.Period.Semester,
+        CampusName:   m.Campus.CampusName,
+        Status:       string(m.Status),
+        StatusThai:   statusThaiMap[string(m.Status)],
+        CreatedAt:    m.CreatedAt,
+        StudentName:  m.Owner.Fname + " " + m.Owner.Lname,
+        Logs:         timeline,
+    }
+}
+
+func MapToDepartmentRequestResponses(requests []*models.Request) []responses.DepartmentRequestResponse {
+    statusThaiMap := map[string]string{
+        "PENDING_HEAD":          "รอหัวหน้าภาควิชาพิจารณา",
+        "PENDING_VICEDEAN":      "รอรองคณบดีพิจารณา",
+        "PENDING_DEAN":          "รอคณบดีพิจารณา",
+        "PENDING_SD":            "รอกองพัฒนานิสิตพิจารณา",
+        "PENDING_COMMITTEE":     "รอคณะกรรมการพิจารณา",
+        "PENDING_PRESIDENT":     "รออธิการบดีพิจารณา",
+        "NEEDS_DOCS":            "ขอเอกสารเพิ่มเติม (โปรดแก้ไข)",
+        "REJECTED_BY_HEAD":      "ถูกปฏิเสธโดยหัวหน้าภาควิชา",
+        "REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
+        "REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
+        "REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+    }
+
+    mapped := make([]responses.DepartmentRequestResponse, 0)
+    for _, r := range requests {
+        mapped = append(mapped, responses.DepartmentRequestResponse{
+            RequestID:    r.RequestID.String(),
+            StudentID:    r.Owner.Username,
+            StudentName:  r.Owner.Fname + " " + r.Owner.Lname,
+            AwardName:    r.Award.AwardName,
+            AcademicYear: r.Award.Period.AcademicYear,
+            Semester:     r.Award.Period.Semester,
+            Status:       string(r.Status),
+            StatusThai:   statusThaiMap[string(r.Status)],
+            CreatedAt:    r.CreatedAt,
+        })
+    }
+    return mapped
+}
+
+func MapToFacultyRequestResponses(requests []*models.Request) []responses.FacultyRequestResponse {
+    statusThaiMap := map[string]string{
+        "PENDING_HEAD":          "รอหัวหน้าภาควิชาพิจารณา",
+        "PENDING_VICEDEAN":      "รอรองคณบดีพิจารณา",
+        "PENDING_DEAN":          "รอคณบดีพิจารณา",
+        "PENDING_SD":            "รอกองพัฒนานิสิตพิจารณา",
+        "PENDING_COMMITTEE":     "รอคณะกรรมการพิจารณา",
+        "PENDING_PRESIDENT":     "รออธิการบดีพิจารณา",
+        "NEEDS_DOCS":            "ขอเอกสารเพิ่มเติม (โปรดแก้ไข)",
+        "REJECTED_BY_HEAD":      "ถูกปฏิเสธโดยหัวหน้าภาควิชา",
+        "REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
+        "REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
+        "REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+    }
+
+    mapped := make([]responses.FacultyRequestResponse, 0)
+    for _, r := range requests {
+        mapped = append(mapped, responses.FacultyRequestResponse{
+            RequestID:    r.RequestID.String(),
+            StudentID:    r.Owner.Username,
+            StudentName:  r.Owner.Fname + " " + r.Owner.Lname,
+            AwardName:    r.Award.AwardName,
+            AcademicYear: r.Award.Period.AcademicYear,
+            Semester:     r.Award.Period.Semester,
+            Status:       string(r.Status),
+            StatusThai:   statusThaiMap[string(r.Status)],
+            CreatedAt:    r.CreatedAt,
+        })
+    }
+    return mapped
+}
+
+func MapToAnnouncementResponses(announcements []*models.Announcement) []responses.AnnouncementResponse {
+    mapped := make([]responses.AnnouncementResponse, 0)
+    for _, a := range announcements {
+        mapped = append(mapped, responses.AnnouncementResponse{
+            AnnouncementID: a.AnnouncementID.String(),
+            Title:          a.Title,
+            Description:    a.Description,
+            IsActive:       a.IsActive,
+            CampusName:     a.Campus.CampusName, 
+            CreatedAt:      a.CreatedAt.Format("02 Jan 2006 15:04"), 
+        })
+    }
+    return mapped
 }

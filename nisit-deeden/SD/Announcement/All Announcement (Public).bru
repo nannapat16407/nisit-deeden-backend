@@ -1,15 +1,16 @@
 meta {
-  name: Login Google
+  name: All Announcement (Public)
   type: http
-  seq: 2
+  seq: 1
 }
 
 get {
-  url: {{host}}/auth/google
+  url: {{host}}/announcements
   body: none
   auth: inherit
 }
 
 settings {
   encodeUrl: true
+  timeout: 0
 }

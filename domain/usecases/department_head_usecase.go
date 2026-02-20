@@ -17,7 +17,7 @@ func ProvideDepartmentHeadUseCase(repo repositories.DepartmentHeadRepository, us
 }
 
 func (u *DepartmentHeadUseCase) GetRequestsForHead(ctx context.Context, headID uuid.UUID) ([]*models.Request, error) {
-	head, err := u.userRepo.AdminGetUserByID(ctx, headID)
+	head, err := u.userRepo.GetUserByID(ctx, headID)
 	if err != nil {
 		return nil, err
 	}

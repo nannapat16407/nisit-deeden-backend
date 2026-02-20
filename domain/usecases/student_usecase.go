@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -18,22 +19,28 @@ type StudentUseCase struct {
     repo     repositories.StudentRepository
     userRepo repositories.UserRepository
     s3       s3.S3Service
+    request  repositories.RequestRepository
+    sdRepo   repositories.SDRepository
 }
 
 func ProvideStudentUseCase(
     repo repositories.StudentRepository, 
     userRepo repositories.UserRepository,
     s3 s3.S3Service,
+    request repositories.RequestRepository,
+    sdRepo repositories.SDRepository,
 ) *StudentUseCase {
     return &StudentUseCase{
         repo:     repo, 
         userRepo: userRepo,
         s3:       s3,
+        request:  request,
+        sdRepo:   sdRepo,
     }
 }
 
 func (u *StudentUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([]*models.Award, error) {
-	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
+	user, err := u.userRepo.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -53,6 +60,13 @@ func (u *StudentUseCase) SubmitApplication(
     userID uuid.UUID, 
     req requests.CreateApplicationRequest,
 ) (*models.Request, error) {
+	exists, err := u.repo.ExistsByOwnerAndAward(ctx, userID, req.AwardID)
+    if err != nil {
+        return nil, err
+    }
+    if exists {
+        return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว ไม่สามารถส่งซ้ำได้")
+	}
     
     requestID := uuid.New()
 
@@ -64,6 +78,7 @@ func (u *StudentUseCase) SubmitApplication(
         AwardID:      req.AwardID,
         Status:       models.StatusPendingHead,
     }
+	
 
     var attachments []models.Attachment
     for _, fileHeader := range req.Files {
@@ -96,32 +111,65 @@ func (u *StudentUseCase) GetMyApplications(ctx context.Context, userID uuid.UUID
 }
 
 func (u *StudentUseCase) GetStudentProfile(ctx context.Context, userID uuid.UUID) (*responses.StudentProfileResponse, error) {
-	user, err := u.userRepo.AdminGetUserByID(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
+    user, err := u.userRepo.GetUserByID(ctx, userID)
+    if err != nil {
+        return nil, err
+    }
 
-	studentYear := 0
-	if len(user.Username) >= 3 {
-		entryYearStr := user.Username[1:3]
-		entryYearShort, _ := strconv.Atoi(entryYearStr)
-		admissionBE := 2500 + entryYearShort
-		currentAD := time.Now().Year()
-		currentBE := currentAD + 543
-		studentYear = currentBE - admissionBE
-	}
+    studentYear := 0
+    if len(user.Username) >= 3 {
+        entryYearStr := user.Username[1:3]
+        entryYearShort, _ := strconv.Atoi(entryYearStr)
+        admissionBE := 2500 + entryYearShort
+        currentAD := time.Now().Year()
+        currentBE := currentAD + 543
+        studentYear = currentBE - admissionBE
+    }
 
-	dept, err := u.repo.GetDepartmentByRefID(ctx, user.RefID)
-	if err != nil {
-		return nil, fmt.Errorf("could not find department info for ref_id: %s", user.RefID)
-	}
+    dept, err := u.repo.GetDepartmentByRefID(ctx, user.RefID)
+    if err != nil {
+        return nil, fmt.Errorf("could not find department info for ref_id: %s", user.RefID)
+    }
 
-	return &responses.StudentProfileResponse{
-		Username:       user.Username,
-		Fname:          user.Fname,
-		Lname:          user.Lname,
-		Year:           studentYear,
-		FacultyName:    dept.Faculty.FacultyName,
-		DepartmentName: dept.DepartmentName,
-	}, nil
+    return &responses.StudentProfileResponse{
+        Prefix:         user.Prefix,
+        Username:       user.Username,
+        Fname:          user.Fname,
+        Lname:          user.Lname,
+        Year:           studentYear,
+        CampusID:       dept.Faculty.CampusID,
+        FacultyName:    dept.Faculty.FacultyName,
+        DepartmentName: dept.DepartmentName,
+    }, nil
+}
+
+func (u *StudentUseCase) IsStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error) {
+    return u.request.CheckStudentAppliedInPeriod(ctx, userID, periodID)
+}
+
+func (u *StudentUseCase) GetCurrentPeriodAwards(ctx context.Context, userID uuid.UUID) (*responses.PeriodAwardsResponse, error) {
+    campusID, _ := u.userRepo.GetCampusIDByUserID(ctx, userID)
+    period, err := u.sdRepo.GetCurrentPeriodWithAwards(ctx, campusID)
+    if err != nil {
+        return nil, errors.New("ไม่มีช่วงเวลาการสมัครที่เปิดอยู่ในขณะนี้")
+    }
+
+    awardResponses := make([]responses.AwardResponse, 0)
+    for _, a := range period.Awards {
+        awardResponses = append(awardResponses, responses.AwardResponse{
+            AwardID:         a.AwardID.String(),
+            AwardName:       a.AwardName,
+            AwardType:       a.AwardType,
+            Description:     a.Description,
+            IsActive:        a.IsActive,
+            AcademicYear:    period.AcademicYear,
+            Semester:        period.Semester,
+            TemplateFileURL: a.TemplateFileURL,
+        })
+    }
+
+    return &responses.PeriodAwardsResponse{
+        PeriodID: period.PeriodID.String(),
+        Awards:   awardResponses,
+    }, nil
 }

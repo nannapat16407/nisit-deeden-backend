@@ -24,6 +24,9 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		})
 	})
 
+	// Public University Structure Route
+	api.Get("/university-structure", handler.University.GetStructure)
+
 	// OAuth Authentication Routes
 	auth := api.Group("/auth")
 	auth.Get("/google", handler.Auth.Login)
@@ -31,6 +34,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	auth.Post("/logout", handler.Auth.Logout)
 	auth.Get("/logout", handler.Auth.Logout)
 	auth.Get("/me", middlewares.OptionalAuthMiddleware(config.JWTSecret, encryptor), handler.Auth.GetUserInfo)
+	auth.Post("/register", handler.Auth.Register)
 
 	// ============================================
 	// 🔒 PROTECTED ROUTES
@@ -39,6 +43,9 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	// Required Auth
 	protected := api.Group("")
 	protected.Use(middlewares.RequiredAuthMiddleware(config.JWTSecret, encryptor))
+
+	// Announcement Routes
+	protected.Get("/announcements", handler.SD.GetPublicAnnouncements)
 	
 	// Student Routes
 	student := protected.Group("/student")
@@ -46,22 +53,33 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		student.Get("/awards", handler.Student.GetAwards)
 		student.Post("/apply", handler.Student.CreateApplication)
 		student.Get("/my-requests", handler.Student.GetMyRequests)
-		student.Get("/my-requests/:id", handler.Request.GetRequestDetails)
+		student.Get("/my-requests/:id", handler.Request.GetRequestHistory)
 		student.Get("/profile", handler.Student.GetProfile)
+		student.Get("/check-application", handler.Student.IsAppliedInPeriod)
+		student.Get("/current-period", handler.Student.GetCurrentPeriodAwards)
 	}
 
 	// SD Routes
 	sd := protected.Group("/sd")
 	{
 		// period routes
-		sd.Post("/periods", handler.SD.AdminCreatePeriod)
-		sd.Get("/periods", handler.SD.AdminGetAllPeriods)
-		sd.Put("/periods/:id", handler.SD.AdminUpdatePeriod)
-		sd.Delete("/periods/:id", handler.SD.AdminDeletePeriod)
+		sd.Post("/periods", handler.SD.CreatePeriod)
+		sd.Get("/periods", handler.SD.GetAllPeriods)
+		sd.Put("/periods/:id", handler.SD.UpdatePeriod)
+		sd.Delete("/periods/:id", handler.SD.DeletePeriod)
 		// award routes
-		sd.Post("/awards", handler.SD.AdminCreateAward)
-		sd.Put("/awards/:id", handler.SD.AdminUpdateAward)
-		sd.Delete("/awards/:id", handler.SD.AdminDeleteAward)
+		sd.Post("/awards", handler.SD.CreateAward)
+		sd.Put("/awards/:id", handler.SD.UpdateAward)
+		sd.Delete("/awards/:id", handler.SD.DeleteAward)
+		sd.Get("/awards", handler.SD.GetAvailableAwards)
+		// announcement routes
+		sd.Post("/announcements", handler.SD.CreateAnnouncement)
+		sd.Put("/announcements/:id", handler.SD.UpdateAnnouncement)
+		sd.Delete("/announcements/:id", handler.SD.DeleteAnnouncement)
+		// Requests routes
+		sd.Get("/requests", handler.SD.GetPendingApplications)
+		sd.Patch("/requests/:id/review", handler.SD.ReviewApplication)
+		sd.Put("/requests/:id/award-type", handler.SD.UpdateAwardType)
 	}
 
 	// Department Head Routes
@@ -74,11 +92,11 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	// Admin Routes
 	admin := protected.Group("/admin")
 	{
-		admin.Post("/users", handler.User.AdminCreateUser)
-		admin.Get("/users", handler.User.AdminGetAllUsers)
-		admin.Get("/users/:id", handler.User.AdminGetUser)
-		admin.Put("/users/:id", handler.User.AdminUpdateUser)
-		admin.Delete("/users/:id", handler.User.AdminDeleteUser)
+		admin.Post("/users", handler.User.CreateUser)
+		admin.Get("/users", handler.User.GetAllUsers)
+		admin.Get("/users/:id", handler.User.GetUser)
+		admin.Put("/users/:id", handler.User.UpdateUser)
+		admin.Delete("/users/:id", handler.User.DeleteUser)
 	}
 
 	// Vice Dean Routes
@@ -93,5 +111,20 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	{
 		dean.Get("/requests", handler.Request.GetDeanRequests)
 		dean.Patch("/requests/:id/review", handler.Request.DeanReview)
+	}
+
+	// Committee Routes
+	committee := protected.Group("/committee")
+	{
+		committee.Get("/requests", handler.Committee.GetPendingRequests)
+		committee.Post("/applications/bulk-review", handler.Committee.BulkReview)
+		committee.Post("/upload/period/:id", handler.Upload.UploadCommitteeFile)
+	}
+
+	// President Routes
+	president := protected.Group("/president")
+	{
+		president.Get("/requests", handler.President.GetPendingRequests)
+		president.Post("/upload/period/:id", handler.Upload.UploadPresidentFile)
 	}
 }

@@ -12,11 +12,9 @@ type CreatePeriodRequest struct {
     Semester     int       `json:"semester"`
     PeriodStart  time.Time `json:"period_start"`
     PeriodEnd    time.Time `json:"period_end"`
-    CampusID     int       `json:"campus_id"`
 }
 
 type CreateAwardRequest struct {
-    CampusID        int                   `form:"campus_id"`
     AwardType       string                `form:"award_type"`
     AwardName       string                `form:"award_name"`
     Description     string                `form:"description"`
@@ -39,4 +37,20 @@ type UpdateAwardRequest struct {
     Description     string `json:"description"`
     TemplateFile    *multipart.FileHeader `json:"template_file"`
     RequirementJSON string `json:"requirement_json"`
+}
+
+type CreateAnnouncementRequest struct {
+    Title   string `json:"title"`
+    Description string `json:"description"`
+    CampusID int    `json:"campus_id"`
+}
+
+type UpdateAnnouncementRequest struct {
+    Title   string `json:"title"`
+    Description string `json:"description"`
+    IsActive bool   `json:"is_active"`
+}
+
+type UpdateAwardTypeRequest struct {
+    NewAwardID string `json:"new_award_id"`
 }

@@ -29,7 +29,8 @@ const (
 	StatusRejectedHead     RequestStatus = "REJECTED_BY_HEAD"
 	StatusRejectedViceDean RequestStatus = "REJECTED_BY_VICEDEAN"
 	StatusRejectedDean     RequestStatus = "REJECTED_BY_DEAN"
-	StatusRejectedComm     RequestStatus = "REJECTED_BY_COMMITTEE"
+	StatusRejectedCommittee     RequestStatus = "REJECTED_BY_COMMITTEE"
+	StatusCompleted        RequestStatus = "COMPLETED"
 )
 
 // --- Models ---
@@ -49,6 +50,9 @@ type Period struct {
 	PeriodEnd    time.Time `gorm:"column:period_end" json:"period_end"`
 	CampusID     int       `gorm:"column:campus_id" json:"campus_id"`
 	Campus       Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
+	CommitteeFileURL string    `gorm:"column:committee_file_url" json:"committee_file_url"`
+	PresidentFileURL   string    `gorm:"column:president_file_url" json:"president_file_url"`
+	Awards       []Award   `gorm:"foreignKey:PeriodID"`
 }
 
 func (Period) TableName() string { return "Period" }
@@ -126,6 +130,7 @@ type Request struct {
 	Owner        User          `gorm:"foreignKey:RequestOwner;references:UserID"`
 	Award        Award         `gorm:"foreignKey:AwardID;references:AwardID"`
 	Attachments  []Attachment  `gorm:"foreignKey:RequestID;references:RequestID"`
+	Logs         []ApproveLog  `gorm:"foreignKey:RequestID;references:RequestID" json:"logs"`
 }
 
 func (Request) TableName() string { return "Request" }
@@ -155,9 +160,12 @@ func (ApproveLog) TableName() string { return "ApproveLog" }
 
 type Announcement struct {
 	AnnouncementID uuid.UUID `gorm:"column:announcement_id;type:uuid;primaryKey"`
-	Message        string    `gorm:"column:message"`
 	CreatedAt      time.Time `gorm:"column:created_at"`
 	IsActive       bool      `gorm:"column:is_active"`
+	Title 		   string    `gorm:"column:title"`
+	Description    string    `gorm:"column:description"`
+	CampusID       int       `gorm:"column:campus_id"` 
+    Campus         Campus    `gorm:"foreignKey:CampusID;references:CampusID"`
 }
 
 func (Announcement) TableName() string { return "Announcement" }

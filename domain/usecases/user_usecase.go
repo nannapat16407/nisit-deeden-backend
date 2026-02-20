@@ -18,8 +18,8 @@ func ProvideUserUseCase(repo *psql.UserRepository) *UserUseCase {
 	return &UserUseCase{repo: repo}
 }
 
-// AdminCreateUser
-func (u *UserUseCase) AdminCreateUser(ctx context.Context, req requests.CreateUserRequest) error {
+// CreateUser
+func (u *UserUseCase) CreateUser(ctx context.Context, req requests.CreateUserRequest) error {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return err
@@ -46,18 +46,18 @@ func (u *UserUseCase) AdminCreateUser(ctx context.Context, req requests.CreateUs
 	return u.repo.Create(ctx, newUser)
 }
 
-func (u *UserUseCase) AdminGetAllUsers(ctx context.Context) ([]models.User, error) {
-	return u.repo.AdminGetAllUsers(ctx)
+func (u *UserUseCase) GetAllUsers(ctx context.Context) ([]models.User, error) {
+	return u.repo.GetAllUsers(ctx)
 }
 
-func (u *UserUseCase) AdminGetUser(ctx context.Context, id uuid.UUID) (*models.User, error) {
-	return u.repo.AdminGetUserByID(ctx, id)
+func (u *UserUseCase) GetUser(ctx context.Context, id uuid.UUID) (*models.User, error) {
+	return u.repo.GetUserByID(ctx, id)
 }
 
-func (u *UserUseCase) AdminUpdateUser(ctx context.Context, user *models.User) error {
-	return u.repo.AdminUpdateUser(ctx, user)
+func (u *UserUseCase) UpdateUser(ctx context.Context, user *models.User) error {
+	return u.repo.UpdateUser(ctx, user)
 }
 
-func (u *UserUseCase) AdminDeleteUser(ctx context.Context, id uuid.UUID) error {
-	return u.repo.AdminDeleteUser(ctx, id)
+func (u *UserUseCase) DeleteUser(ctx context.Context, id uuid.UUID) error {
+	return u.repo.DeleteUser(ctx, id)
 }

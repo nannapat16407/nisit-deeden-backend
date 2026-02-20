@@ -9,11 +9,10 @@ import (
 type UserRepository interface {
 	Create(ctx context.Context, user *models.User) error
 	Update(ctx context.Context, user *models.User) error
-	FindByEmail(ctx context.Context, email string) (*models.User, error)
-	
-	// Admin Methods
-	AdminGetAllUsers(ctx context.Context) ([]models.User, error)
-	AdminGetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error)
-	AdminUpdateUser(ctx context.Context, user *models.User) error
-	AdminDeleteUser(ctx context.Context, id uuid.UUID) error
+	FindByEmail(ctx context.Context, email string) (*models.User, error)	
+	GetAllUsers(ctx context.Context) ([]models.User, error)
+	GetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error)
+	UpdateUser(ctx context.Context, user *models.User) error
+	DeleteUser(ctx context.Context, id uuid.UUID) error
+	GetCampusIDByUserID(ctx context.Context, userID uuid.UUID) (int, error)
 }

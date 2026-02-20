@@ -1,7 +1,7 @@
 package rest
 
 import (
-	"strconv"
+	"errors"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
@@ -19,26 +19,31 @@ func ProvideSDHandler(useCase *usecases.SDUseCase) *SDHandler {
 }
 
 // POST /api/sd/periods
-func (h *SDHandler) AdminCreatePeriod(c *fiber.Ctx) error {
+func (h *SDHandler) CreatePeriod(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
     var req requests.CreatePeriodRequest
     if err := c.BodyParser(&req); err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid input format"})
     }
 
-    period, err := h.useCase.AdminCreatePeriod(c.Context(), req)
+    period, err := h.useCase.CreatePeriod(c.UserContext(), userID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
 
-    return c.Status(210).JSON(fiber.Map{
+    return c.Status(201).JSON(fiber.Map{
         "message": "Registration period created successfully",
         "data":    period,
     })
 }
 
 // GET /api/sd/periods
-func (h *SDHandler) AdminGetAllPeriods(c *fiber.Ctx) error {
-    periods, err := h.useCase.AdminGetAllPeriods(c.Context())
+func (h *SDHandler) GetAllPeriods(c *fiber.Ctx) error {
+    periods, err := h.useCase.GetAllPeriods(c.Context())
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
@@ -48,7 +53,7 @@ func (h *SDHandler) AdminGetAllPeriods(c *fiber.Ctx) error {
 }
 
 // PUT /api/sd/periods/:id
-func (h *SDHandler) AdminUpdatePeriod(c *fiber.Ctx) error {
+func (h *SDHandler) UpdatePeriod(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
@@ -57,31 +62,33 @@ func (h *SDHandler) AdminUpdatePeriod(c *fiber.Ctx) error {
     if err := c.BodyParser(&req); err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid body"})
     }
-    if err := h.useCase.AdminUpdatePeriod(c.Context(), id, req); err != nil {
+    if err := h.useCase.UpdatePeriod(c.Context(), id, req); err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
     return c.JSON(fiber.Map{"message": "Period updated successfully"})
 }
 
 // DELETE /api/sd/periods/:id
-func (h *SDHandler) AdminDeletePeriod(c *fiber.Ctx) error {
+func (h *SDHandler) DeletePeriod(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
     }
-    if err := h.useCase.AdminDeletePeriod(c.Context(), id); err != nil {
+    if err := h.useCase.DeletePeriod(c.Context(), id); err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
     return c.Status(204).JSON(nil)
 }
 
 // POST /api/sd/awards
-func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
-    campusID, _ := strconv.Atoi(c.FormValue("campus_id"))
+func (h *SDHandler) CreateAward(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
     periodID, _ := uuid.Parse(c.FormValue("period_id"))
-    
     req := requests.CreateAwardRequest{
-        CampusID:        campusID,
         AwardType:       c.FormValue("award_type"),
         AwardName:       c.FormValue("award_name"),
         Description:     c.FormValue("description"),
@@ -94,20 +101,20 @@ func (h *SDHandler) AdminCreateAward(c *fiber.Ctx) error {
         req.TemplateFile = file
     }
 
-    award, err := h.useCase.AdminCreateAward(c.UserContext(), req)
+    award, err := h.useCase.CreateAward(c.UserContext(), userID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
 
     return c.Status(201).JSON(fiber.Map{
         "message": "Award created successfully",
-        "data":    utils.MapToAdminAwardResponse(award),
+        "data":    utils.MapToSDAwardResponse(award),
     })
 }
 
 
 // PUT /api/sd/awards/:id
-func (h *SDHandler) AdminUpdateAward(c *fiber.Ctx) error {
+func (h *SDHandler) UpdateAward(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ ID ไม่ถูกต้อง"})
@@ -126,25 +133,186 @@ func (h *SDHandler) AdminUpdateAward(c *fiber.Ctx) error {
     file, _ := c.FormFile("template_file")
     req.TemplateFile = file
 
-    updatedAward, err := h.useCase.AdminUpdateAward(c.UserContext(), id, req)
+    updatedAward, err := h.useCase.UpdateAward(c.UserContext(), id, req)
     if err != nil {
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
 
     return c.JSON(fiber.Map{
         "message": "Award updated successfully",
-        "data":    utils.MapToAdminAwardResponse(updatedAward),
+        "data":    utils.MapToSDAwardResponse(updatedAward),
     })
 }
 
 // DELETE /api/sd/awards/:id
-func (h *SDHandler) AdminDeleteAward(c *fiber.Ctx) error {
+func (h *SDHandler) DeleteAward(c *fiber.Ctx) error {
     id, err := uuid.Parse(c.Params("id"))
     if err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "Invalid ID format"})
     }
-    if err := h.useCase.AdminDeleteAward(c.Context(), id); err != nil {
+    if err := h.useCase.DeleteAward(c.Context(), id); err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
     return c.Status(204).JSON(nil)
+}
+
+// GET /api/announcements (Public)
+func (h *SDHandler) GetPublicAnnouncements(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }  
+
+    res, err := h.useCase.GetPublicAnnouncements(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "ดึงข้อมูลประกาศสำเร็จ", "data": res})
+}
+
+// POST /api/sd/announcements
+func (h *SDHandler) CreateAnnouncement(c *fiber.Ctx) error {
+    var req requests.CreateAnnouncementRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    err := h.useCase.CreateAnnouncement(c.UserContext(), req)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.Status(fiber.StatusCreated).JSON(fiber.Map{"message": "สร้างประกาศประชาสัมพันธ์สำเร็จ"})
+}
+
+// PUT /api/sd/announcements/:id
+func (h *SDHandler) UpdateAnnouncement(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID ไม่ถูกต้อง"})
+    }
+
+    var req requests.UpdateAnnouncementRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    err = h.useCase.UpdateAnnouncement(c.UserContext(), id, req)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "แก้ไขประกาศเรียบร้อยแล้ว"})
+}
+
+// DELETE /api/sd/announcements/:id
+func (h *SDHandler) DeleteAnnouncement(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID ไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.DeleteAnnouncement(c.UserContext(), id); err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "ลบประกาศเรียบร้อยแล้ว"})
+}
+
+func (h *SDHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
+    userIDVal := c.Locals("user_id")
+    if userIDVal == nil {
+        return uuid.Nil, errors.New("unauthorized: user_id not found in context")
+    }
+
+    switch v := userIDVal.(type) {
+    case string:
+        return uuid.Parse(v)
+    case uuid.UUID:
+        return v, nil
+    default:
+        return uuid.Nil, errors.New("internal error: invalid user_id type")
+    }
+}
+
+// GET /api/sd/requests
+func (h *SDHandler) GetPendingApplications(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetPendingSDApplications(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงรายการใบสมัครที่รอตรวจสอบสำเร็จ",
+        "data":    res,
+    })
+}
+
+// POST /api/sd/applications/:id/review
+func (h *SDHandler) ReviewApplication(c *fiber.Ctx) error {
+    requestID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID คำร้องไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    var req requests.ReviewRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบข้อมูลไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.ReviewApplication(c.UserContext(), userID, requestID, req); err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "ดำเนินการพิจารณาเรียบร้อยแล้ว"})
+}
+
+// PUT /api/sd/requests/:id/award-type
+func (h *SDHandler) UpdateAwardType(c *fiber.Ctx) error {
+    requestID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID คำร้องไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    var req requests.UpdateAwardTypeRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.UpdateAwardType(c.UserContext(), userID, requestID, req); err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "แก้ไขประเภทรางวัลเรียบร้อยแล้ว"})
+}
+
+// GET /api/sd/awards
+func (h *SDHandler) GetAvailableAwards(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetAvailableAwards(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลรางวัลสำหรับเลือกประเภทสำเร็จ",
+        "data":    res,
+    })
 }

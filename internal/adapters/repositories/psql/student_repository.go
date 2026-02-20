@@ -35,6 +35,7 @@ func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid
 	err := r.db.WithContext(ctx).
 		Preload("Attachments").
 		Preload("Award").
+		Preload("Award.Period").
 		Preload("Campus").
 		Where("request_owner = ?", userID).
 		Order("created_at DESC").Find(&requests).Error
@@ -74,4 +75,13 @@ func (r *StudentRepository) GetDepartmentByRefID(ctx context.Context, refID stri
         First(&dept).Error
 
     return &dept, err
+}
+
+func (r *StudentRepository) ExistsByOwnerAndAward(ctx context.Context, ownerID uuid.UUID, awardID uuid.UUID) (bool, error) {
+    var count int64
+    err := r.db.WithContext(ctx).Model(&models.Request{}).
+        Where("request_owner = ? AND award_id = ?", ownerID, awardID).
+        Count(&count).Error
+        
+    return count > 0, err
 }

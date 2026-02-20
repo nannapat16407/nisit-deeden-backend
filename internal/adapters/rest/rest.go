@@ -7,9 +7,13 @@ type Handler struct {
     Student *StudentHandler
     DepartmentHead *DepartmentHeadHandler
     Request *RequestHandler
+    University *UniversityHandler
+    Committee *CommitteeHandler
+    President *PresidentHandler
+    Upload *UploadHandler
 }
 
-func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student *StudentHandler, departmentHead *DepartmentHeadHandler, request *RequestHandler) *Handler {
+func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student *StudentHandler, departmentHead *DepartmentHeadHandler, request *RequestHandler, university *UniversityHandler, committee *CommitteeHandler, president *PresidentHandler, upload *UploadHandler) *Handler {
     return &Handler{
         User: user,
         Auth: auth,
@@ -17,5 +21,9 @@ func ProvideHandler(user *UserHandler, auth *AuthHandler, sd *SDHandler, student
         Student: student,
         DepartmentHead: departmentHead,
         Request: request,
+        University: university,
+        Committee: committee,
+        President: president,
+        Upload: upload,
     }
 }

@@ -2,6 +2,7 @@ package rest
 
 import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
@@ -32,18 +33,18 @@ func (h *DepartmentHeadHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
 
 // GET /api/department-head/requests
 func (h *DepartmentHeadHandler) GetRequests(c *fiber.Ctx) error {
-	headID, err := h.getUserID(c)
-	if err != nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
-	}
+    headID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
 
-	requests, err := h.useCase.GetRequestsForHead(c.Context(), headID)
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
+    requests, err := h.useCase.GetRequestsForHead(c.Context(), headID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
 
-	return c.JSON(fiber.Map{
-		"message": "Fetched department requests successfully",
-		"data":    requests,
-	})
+    return c.JSON(fiber.Map{
+        "message": "Fetched department requests successfully",
+        "data":    utils.MapToDepartmentRequestResponses(requests), 
+    })
 }

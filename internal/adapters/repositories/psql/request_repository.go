@@ -90,9 +90,12 @@ func (r *RequestRepository) GetByFacultyID(ctx context.Context, facultyID int, s
     err := r.db.WithContext(ctx).
         Preload("Owner").
         Preload("Award").
-        Joins("JOIN \"User\" ON \"Request\".request_owner = \"User\".user_id").
-        Joins("JOIN \"Department\" ON \"User\".ref_id = CAST(\"Department\".department_id AS TEXT)").
-        Where("\"Department\".faculty_id = ? AND \"Request\".status = ?", facultyID, status).
+        Preload("Award.Period").
+        Preload("Campus").
+        Where("\"Request\".status = ?", status).
+        Joins("JOIN \"User\" ON \"User\".user_id = \"Request\".request_owner").
+        Joins("JOIN \"Department\" ON \"Department\".department_id = CAST(\"User\".ref_id AS BIGINT)").
+        Where("\"Department\".faculty_id = ?", facultyID).
         Find(&requests).Error
         
     return requests, err
@@ -103,7 +106,10 @@ func (r *RequestRepository) GetRequestHistory(ctx context.Context, requestID uui
 
     err := r.db.WithContext(ctx).
         Preload("Campus").
+        Preload("Owner").
         Preload("Award").
+        Preload("Award.Period").
+        Preload("Attachments").
         Preload("Logs", func(db *gorm.DB) *gorm.DB {
             return db.Order("time ASC")
         }).
@@ -112,4 +118,104 @@ func (r *RequestRepository) GetRequestHistory(ctx context.Context, requestID uui
         First(&request).Error
         
     return &request, err
+}
+
+func (r *RequestRepository) FindByStatusAndCampus(ctx context.Context, status models.RequestStatus, campusID int) ([]*models.Request, error) {
+    var requests []*models.Request
+    
+    err := r.db.WithContext(ctx).
+        Preload("Award").
+        Preload("Award.Period").
+        Preload("Attachments").
+        Where("status = ? AND campus_id = ?", status, campusID).
+        Order("created_at ASC").
+        Find(&requests).Error
+        
+    return requests, err
+}
+
+func (r *RequestRepository) UpdateAwardWithLog(ctx context.Context, requestID uuid.UUID, newAwardID uuid.UUID, actorID uuid.UUID, comment string) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if err := tx.Model(&models.Request{}).
+            Where("request_id = ?", requestID).
+            Update("award_id", newAwardID).Error; err != nil {
+            return err
+        }
+
+        log := models.ApproveLog{
+            ApproveID:  uuid.New(),
+            ApproverID: actorID,
+            RequestID:  requestID,
+            Status:     models.StatusPendingSD,
+            Comment:    comment,
+            Time:       time.Now(),
+        }
+        
+        return tx.Create(log).Error
+    })
+}
+
+func (r *RequestRepository) CheckStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error) {
+    var count int64
+    err := r.db.WithContext(ctx).Table("\"Request\"").
+        Joins("JOIN \"Award\" ON \"Award\".award_id = \"Request\".award_id").
+        Where("\"Request\".request_owner = ? AND \"Award\".period_id = ?", userID, periodID).
+        Count(&count).Error
+
+    if err != nil {
+        return false, err
+    }
+    
+    return count > 0, nil
+}
+
+func (r *RequestRepository) BulkUpdateStatus(
+    ctx context.Context, 
+    approveIDs []uuid.UUID, 
+    rejectIDs []uuid.UUID, 
+    approveStatus models.RequestStatus, 
+    rejectStatus models.RequestStatus, 
+    userID uuid.UUID, 
+    comment string, 
+    campusID int,
+) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if len(approveIDs) > 0 {
+            if err := tx.Model(&models.Request{}).
+                Where("request_id IN ? AND campus_id = ?", approveIDs, campusID).
+                Update("status", approveStatus).Error; err != nil {
+                return err
+            }
+            for _, id := range approveIDs {
+                if err := r.createLog(tx, id, approveStatus, userID, comment); err != nil {
+                    return err
+                }
+            }
+        }
+
+        if len(rejectIDs) > 0 {
+            if err := tx.Model(&models.Request{}).
+                Where("request_id IN ? AND campus_id = ?", rejectIDs, campusID).
+                Update("status", rejectStatus).Error; err != nil {
+                return err
+            }
+            for _, id := range rejectIDs {
+                if err := r.createLog(tx, id, rejectStatus, userID, comment); err != nil {
+                    return err
+                }
+            }
+        }
+        return nil
+    })
+}
+
+func (r *RequestRepository) createLog(tx *gorm.DB, requestID uuid.UUID, status models.RequestStatus, actorID uuid.UUID, comment string) error {
+    return tx.Create(&models.ApproveLog{
+        ApproveID:  uuid.New(),
+        RequestID:  requestID,
+        ApproverID: actorID,
+        Status:     status,
+        Comment:    comment,
+        Time:       time.Now(),
+    }).Error
 }

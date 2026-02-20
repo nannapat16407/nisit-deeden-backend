@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"
 	"github.com/gofiber/fiber/v2"
@@ -106,4 +107,25 @@ func (h *AuthHandler) GetUserInfo(c *fiber.Ctx) error {
 func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 	middlewares.ClearAuthCookie(c)
 	return c.JSON(fiber.Map{"message": "Logged out successfully"})
+}
+
+// POST /auth/register
+func (h *AuthHandler) Register(c *fiber.Ctx) error {
+    var req requests.RegisterStudentRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    user, err := h.authUseCase.RegisterStudent(c.UserContext(), req)
+    if err != nil {
+        if err.Error() == "user with this student id or email already exists" {
+            return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+        }
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+        "message": "ลงทะเบียนสำเร็จ",
+        "data":    user,
+    })
 }

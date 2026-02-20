@@ -45,8 +45,7 @@ func (r *UserRepository) Delete(ctx context.Context, id uint) error {
 	return r.db.WithContext(ctx).Delete(&models.User{}, id).Error
 }
 
-// AdminGetAllUsers
-func (r *UserRepository) AdminGetAllUsers(ctx context.Context) ([]models.User, error) {
+func (r *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, error) {
 	var users []models.User
 	err := r.db.WithContext(ctx).
 		Preload("Role").
@@ -54,8 +53,7 @@ func (r *UserRepository) AdminGetAllUsers(ctx context.Context) ([]models.User, e
 	return users, err
 }
 
-// AdminGetUserByID
-func (r *UserRepository) AdminGetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
+func (r *UserRepository) GetUserByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
 	var user models.User
 	err := r.db.WithContext(ctx).
 		Preload("Role").
@@ -63,15 +61,13 @@ func (r *UserRepository) AdminGetUserByID(ctx context.Context, id uuid.UUID) (*m
 	return &user, err
 }
 
-// AdminUpdateUser
-func (r *UserRepository) AdminUpdateUser(ctx context.Context, user *models.User) error {
+func (r *UserRepository) UpdateUser(ctx context.Context, user *models.User) error {
 	return r.db.WithContext(ctx).Model(user).
 		Select("Fname", "Lname", "Email", "AssociatedDepartmentID", "RoleID", "AuthProvider", "ProfileURL").
 		Updates(user).Error
 }
 
-// AdminDeleteUser (Soft Delete)
-func (r *UserRepository) AdminDeleteUser(ctx context.Context, id uuid.UUID) error {
+func (r *UserRepository) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Delete(&models.User{}, "user_id = ?", id).Error
 }
 
@@ -81,4 +77,30 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*models
 		return nil, err
 	}
 	return &user, nil
+}
+
+func (r *UserRepository) ExistsByUsernameOrEmail(ctx context.Context, username, email string) (bool, error) {
+    var count int64
+    err := r.db.WithContext(ctx).Model(&models.User{}).
+        Where("username = ? OR email = ?", username, email).
+        Count(&count).Error
+    return count > 0, err
+}
+
+func (r *UserRepository) GetCampusIDByUserID(ctx context.Context, userID uuid.UUID) (int, error) {
+    var result struct {
+        CampusID int
+    }
+
+    err := r.db.WithContext(ctx).Table("\"User\"").
+        Select("\"Faculty\".campus_id").
+        Joins("JOIN \"Department\" ON \"Department\".department_id = CAST(\"User\".ref_id AS BIGINT)").
+        Joins("JOIN \"Faculty\" ON \"Faculty\".faculty_id = \"Department\".faculty_id").
+        Where("\"User\".user_id = ?", userID).
+        Scan(&result).Error
+
+    if err != nil {
+        return 0, err
+    }
+    return result.CampusID, nil
 }

@@ -4,49 +4,77 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/google/uuid"
 )
 
 type SDUseCase struct {
 	repo repositories.SDRepository
 	s3       s3.S3Service
+    announcementRepo repositories.AnnouncementRepository
+    user repositories.UserRepository
+    request repositories.RequestRepository
+    periodRepo repositories.PeriodRepository
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service) *SDUseCase {
-	return &SDUseCase{repo: repo, s3: s3}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository, requestRepo repositories.RequestRepository, periodRepo repositories.PeriodRepository) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo, request: requestRepo, periodRepo: periodRepo}
 }
 
-func (u *SDUseCase) AdminCreatePeriod(ctx context.Context, req requests.CreatePeriodRequest) (*models.Period, error) {
-	period := &models.Period{
-		PeriodID:     uuid.New(),
-		AcademicYear: req.AcademicYear,
-		Semester:     req.Semester,
-		PeriodStart:  req.PeriodStart,
-		PeriodEnd:    req.PeriodEnd,
-		CampusID:     req.CampusID,
-	}
+func (u *SDUseCase) CreatePeriod(ctx context.Context, userID uuid.UUID, req requests.CreatePeriodRequest) (*models.Period, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
 
-	if err := u.repo.SavePeriod(ctx, period); err != nil {
-		return nil, err
-	}
+    if req.PeriodStart.After(req.PeriodEnd) {
+        return nil, errors.New("วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด")
+    }
 
-	return period, nil
+    isOverlapping, err := u.periodRepo.CheckOverlap(ctx, campusID, req.PeriodStart, req.PeriodEnd)
+    if err != nil {
+        return nil, fmt.Errorf("error checking overlap: %w", err)
+    }
+    if isOverlapping {
+        return nil, errors.New("ช่วงเวลาการสมัครนี้ทับซ้อนกับช่วงเวลาที่มีอยู่แล้วในระบบ")
+    }
+
+    period := &models.Period{
+        PeriodID:     uuid.New(),
+        AcademicYear: req.AcademicYear,
+        Semester:     req.Semester,
+        PeriodStart:  req.PeriodStart,
+        PeriodEnd:    req.PeriodEnd,
+        CampusID:     campusID,
+    }
+
+    if err := u.repo.SavePeriod(ctx, period); err != nil {
+        return nil, err
+    }
+
+    return period, nil
 }
 
-func (u *SDUseCase) AdminGetAllPeriods(ctx context.Context) ([]*models.Period, error) {
+func (u *SDUseCase) GetAllPeriods(ctx context.Context) ([]*models.Period, error) {
 	return u.repo.FindAllPeriods(ctx)
 }
 
-func (u *SDUseCase) AdminCreateAward(ctx context.Context, req requests.CreateAwardRequest) (*models.Award, error) {
-    var templateURL string
+func (u *SDUseCase) CreateAward(ctx context.Context, userID uuid.UUID, req requests.CreateAwardRequest) (*models.Award, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
 
+    var templateURL string
     if req.TemplateFile != nil {
-        uploadPath := fmt.Sprintf("awards/templates/%d_%s", req.CampusID, req.TemplateFile.Filename)
+        uploadPath := fmt.Sprintf("awards/templates/%d_%s", campusID, req.TemplateFile.Filename)
         url, err := u.s3.UploadFile(ctx, req.TemplateFile, uploadPath)
         if err != nil {
             return nil, fmt.Errorf("failed to upload template: %v", err)
@@ -56,7 +84,7 @@ func (u *SDUseCase) AdminCreateAward(ctx context.Context, req requests.CreateAwa
 
     award := &models.Award{
         AwardID:         uuid.New(),
-        CampusID:        req.CampusID,
+        CampusID:        campusID,
         AwardType:       req.AwardType,
         AwardName:       req.AwardName,
         Description:     req.Description,
@@ -73,21 +101,39 @@ func (u *SDUseCase) AdminCreateAward(ctx context.Context, req requests.CreateAwa
     return award, nil
 }
 
-func (u *SDUseCase) AdminUpdatePeriod(ctx context.Context, id uuid.UUID, req requests.UpdatePeriodRequest) error {
+func (u *SDUseCase) UpdatePeriod(ctx context.Context, id uuid.UUID, req requests.UpdatePeriodRequest) error {
+    existingPeriod, err := u.periodRepo.GetPeriodByID(ctx, id)
+    if err != nil {
+        return fmt.Errorf("ไม่พบช่วงเวลาที่ต้องการแก้ไข: %w", err)
+    }
+
+    if req.PeriodStart.After(req.PeriodEnd) {
+        return errors.New("วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด")
+    }
+
+    isOverlapping, err := u.periodRepo.CheckOverlapExcludeID(ctx, existingPeriod.CampusID, req.PeriodStart, req.PeriodEnd, id)
+    if err != nil {
+        return fmt.Errorf("error checking overlap: %w", err)
+    }
+    if isOverlapping {
+        return errors.New("ช่วงเวลาใหม่ที่ระบุทับซ้อนกับช่วงเวลาอื่นที่มีอยู่แล้ว")
+    }
+
     period := &models.Period{
         AcademicYear: req.AcademicYear,
         Semester:     req.Semester,
         PeriodStart:  req.PeriodStart,
         PeriodEnd:    req.PeriodEnd,
     }
+    
     return u.repo.UpdatePeriod(ctx, id, period)
 }
 
-func (u *SDUseCase) AdminDeletePeriod(ctx context.Context, id uuid.UUID) error {
+func (u *SDUseCase) DeletePeriod(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeletePeriod(ctx, id)
 }
 
-func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requests.UpdateAwardRequest) (*models.Award, error) {
+func (u *SDUseCase) UpdateAward(ctx context.Context, id uuid.UUID, req requests.UpdateAwardRequest) (*models.Award, error) {
     award, err := u.repo.GetAwardByID(ctx, id)
     if err != nil {
         return nil, errors.New("ไม่พบข้อมูลรางวัลที่ต้องการอัปเดต")
@@ -116,6 +162,133 @@ func (u *SDUseCase) AdminUpdateAward(ctx context.Context, id uuid.UUID, req requ
     return award, nil
 }
 
-func (u *SDUseCase) AdminDeleteAward(ctx context.Context, id uuid.UUID) error {
+func (u *SDUseCase) DeleteAward(ctx context.Context, id uuid.UUID) error {
     return u.repo.DeleteAward(ctx, id)
+}
+
+func (u *SDUseCase) GetPublicAnnouncements(ctx context.Context, userID uuid.UUID) ([]responses.AnnouncementResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของผู้ใช้งานได้")
+    }
+
+    announcements, err := u.announcementRepo.FindPublicAnnouncements(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    return utils.MapToAnnouncementResponses(announcements), nil
+}
+
+func (u *SDUseCase) CreateAnnouncement(ctx context.Context, req requests.CreateAnnouncementRequest) error {
+    announcement := &models.Announcement{
+        AnnouncementID: uuid.New(),
+        Title:          req.Title,
+        Description:    req.Description,
+        IsActive:       true,
+        CampusID:       req.CampusID,
+        CreatedAt:      time.Now(),
+    }
+    return u.announcementRepo.Create(ctx, announcement)
+}
+
+func (u *SDUseCase) UpdateAnnouncement(ctx context.Context, id uuid.UUID, req requests.UpdateAnnouncementRequest) error {
+    a, err := u.announcementRepo.FindByID(ctx, id)
+    if err != nil {
+        return err
+    }
+
+    a.Title = req.Title
+    a.Description = req.Description
+    a.IsActive = req.IsActive
+
+    return u.announcementRepo.Update(ctx, a)
+}
+
+func (u *SDUseCase) DeleteAnnouncement(ctx context.Context, id uuid.UUID) error {
+    return u.announcementRepo.Delete(ctx, id)
+}
+
+func (u *SDUseCase) GetPendingSDApplications(ctx context.Context, userID uuid.UUID) ([]responses.ApplicationResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    requests, err := u.request.FindByStatusAndCampus(ctx, models.StatusPendingSD, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    return utils.MapToApplicationResponses(requests), nil
+}
+
+func (u *SDUseCase) ReviewApplication(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, req requests.ReviewRequest) error {
+    application, err := u.request.GetByID(ctx, requestID)
+    if err != nil {
+        return errors.New("ไม่พบข้อมูลใบสมัคร")
+    }
+
+    sdCampusID, _ := u.user.GetCampusIDByUserID(ctx, userID)
+    if application.CampusID != sdCampusID {
+        return errors.New("คุณไม่มีสิทธิ์จัดการใบสมัครข้ามวิทยาเขต")
+    }
+
+    var nextStatus models.RequestStatus
+    switch req.Action {
+    case "approve":
+        nextStatus = models.StatusPendingCommittee
+    case "need_docs":
+        nextStatus = models.StatusNeedsDocs
+    default:
+        return errors.New("action ไม่ถูกต้อง")
+    }
+
+    return u.request.UpdateStatusWithLog(ctx, requestID, nextStatus, userID, req.Comment)
+}
+
+func (u *SDUseCase) UpdateAwardType(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, req requests.UpdateAwardTypeRequest) error {
+    application, err := u.request.GetByID(ctx, requestID)
+    if err != nil {
+        return errors.New("ไม่พบข้อมูลใบสมัคร")
+    }
+
+    sdCampusID, _ := u.user.GetCampusIDByUserID(ctx, userID)
+    if application.CampusID != sdCampusID {
+        return errors.New("คุณไม่มีสิทธิ์จัดการใบสมัครข้ามวิทยาเขต")
+    }
+
+    newAwardID, err := uuid.Parse(req.NewAwardID)
+    if err != nil {
+        return errors.New("ID รางวัลใหม่ไม่ถูกต้อง")
+    }
+    
+    newAward, err := u.repo.GetAwardByID(ctx, newAwardID)
+    if err != nil || newAward.CampusID != sdCampusID {
+        return errors.New("ไม่พบข้อมูลรางวัลที่เลือก หรือรางวัลไม่อยู่ในวิทยาเขตของคุณ")
+    }
+
+    comment := fmt.Sprintf("เปลี่ยนประเภทรางวัลจาก %s เป็น %s", application.Award.AwardName, newAward.AwardName)
+    return u.request.UpdateAwardWithLog(ctx, requestID, newAwardID, userID, comment)
+}
+
+func (u *SDUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([]responses.AwardDropdownResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    awards, err := u.repo.FindAwardsByCampus(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    res := make([]responses.AwardDropdownResponse, 0)
+    for _, a := range awards {
+        res = append(res, responses.AwardDropdownResponse{
+            AwardID:   a.AwardID.String(),
+            AwardName: a.AwardName,
+        })
+    }
+    return res, nil
 }
