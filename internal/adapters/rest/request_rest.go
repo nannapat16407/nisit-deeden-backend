@@ -127,3 +127,18 @@ func (h *RequestHandler) GetRequestHistory(c *fiber.Ctx) error {
         "data":    utils.MapToRequestDetailResponse(request),
     })
 }
+
+// GET /api/requests/:id
+func (h *RequestHandler) GetRequestDetail(c *fiber.Ctx) error {
+    reqID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ Request ID ไม่ถูกต้อง"})
+    }
+
+    detail, err := h.useCase.GetRequestDetail(c.UserContext(), reqID)
+    if err != nil {
+        return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": err.Error()})
+    }
+    
+    return c.JSON(fiber.Map{"data": detail})
+}

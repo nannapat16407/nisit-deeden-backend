@@ -12,6 +12,7 @@ type CreatePeriodRequest struct {
     Semester     int       `json:"semester"`
     PeriodStart  time.Time `json:"period_start"`
     PeriodEnd    time.Time `json:"period_end"`
+    IsActive     bool      `json:"is_active"`
 }
 
 type CreateAwardRequest struct {
@@ -28,6 +29,7 @@ type UpdatePeriodRequest struct {
     Semester     int       `json:"semester"`
     PeriodStart  time.Time `json:"period_start"`
     PeriodEnd    time.Time `json:"period_end"`
+    IsActive     bool      `json:"is_active"`
 }
 
 type UpdateAwardRequest struct {
