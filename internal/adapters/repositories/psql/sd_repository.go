@@ -21,10 +21,17 @@ func (r *SDRepository) SavePeriod(ctx context.Context, period *models.Period) er
 	return r.db.WithContext(ctx).Create(period).Error
 }
 
-func (r *SDRepository) FindAllPeriods(ctx context.Context) ([]*models.Period, error) {
-	var periods []*models.Period
-	err := r.db.WithContext(ctx).Preload("Campus").Find(&periods).Error
-	return periods, err
+func (r *SDRepository) FindAllPeriods(ctx context.Context, campusID int) ([]*models.Period, error) {
+    var periods []*models.Period
+    
+    err := r.db.WithContext(ctx).
+        Preload("Awards"). 
+        Preload("Campus").
+        Where("campus_id = ? OR campus_id = 0", campusID).
+        Order("academic_year DESC, semester DESC").
+        Find(&periods).Error
+        
+    return periods, err
 }
 
 func (r *SDRepository) UpdatePeriod(ctx context.Context, id uuid.UUID, period *models.Period) error {
@@ -91,6 +98,40 @@ func (r *SDRepository) GetCurrentPeriodWithAwards(ctx context.Context, campusID 
             time.Now(), campusID).
         First(&period).Error
 
+    if err != nil {
+        return nil, err
+    }
+    
+    return &period, nil
+}
+
+func (r *SDRepository) FindPeriodsWithAwardsByCampus(ctx context.Context, campusID int) ([]*models.Period, error) {
+    var periods []*models.Period
+    
+    err := r.db.WithContext(ctx).
+        Preload("Awards"). 
+        Where("campus_id = ? OR campus_id = 0", campusID).
+        Order("academic_year DESC, semester DESC").
+        Find(&periods).Error
+        
+    return periods, err
+}
+
+func (r *SDRepository) GetAwardById(ctx context.Context, id uuid.UUID) (*models.Award, error) {
+    var award models.Award
+    err := r.db.WithContext(ctx).Preload("Period").Preload("Campus").Where("award_id = ?", id).First(&award).Error
+    return &award, err
+}
+
+func (r *SDRepository) FindPeriodByID(ctx context.Context, id uuid.UUID) (*models.Period, error) {
+    var period models.Period
+    
+    err := r.db.WithContext(ctx).
+        Preload("Awards").
+        Preload("Campus").
+        Where("period_id = ?", id).
+        First(&period).Error
+        
     if err != nil {
         return nil, err
     }

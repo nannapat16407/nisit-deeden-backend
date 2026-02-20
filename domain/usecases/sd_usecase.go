@@ -62,8 +62,37 @@ func (u *SDUseCase) CreatePeriod(ctx context.Context, userID uuid.UUID, req requ
     return period, nil
 }
 
-func (u *SDUseCase) GetAllPeriods(ctx context.Context) ([]*models.Period, error) {
-	return u.repo.FindAllPeriods(ctx)
+func (u *SDUseCase) GetAllPeriods(ctx context.Context, userID uuid.UUID) ([]responses.PeriodResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
+
+    periods, err := u.repo.FindAllPeriods(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    var res []responses.PeriodResponse
+    for _, p := range periods {
+
+        awardList := []responses.AwardSummaryResponse{}
+        for _, a := range p.Awards {
+            awardList = append(awardList, responses.AwardSummaryResponse{
+                AwardID:   a.AwardID.String(),
+                AwardName: a.AwardName,
+                IsActive:  a.IsActive,
+            })
+        }
+
+        res = append(res, responses.PeriodResponse{
+            PeriodID:     p.PeriodID.String(),
+            AcademicYear: p.AcademicYear,
+            Semester:     p.Semester,
+        })
+    }
+
+    return res, nil
 }
 
 func (u *SDUseCase) CreateAward(ctx context.Context, userID uuid.UUID, req requests.CreateAwardRequest) (*models.Award, error) {
@@ -291,4 +320,83 @@ func (u *SDUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([
         })
     }
     return res, nil
+}
+
+func (u *SDUseCase) GetCampusAwardsByPeriod(ctx context.Context, userID uuid.UUID) ([]responses.PeriodWithAwardsResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    periods, err := u.repo.FindPeriodsWithAwardsByCampus(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    var result []responses.PeriodWithAwardsResponse
+    for _, p := range periods {
+        var awards []responses.AwardSummaryResponse
+        for _, a := range p.Awards {
+            awards = append(awards, responses.AwardSummaryResponse{
+                AwardID:   a.AwardID.String(),
+                AwardName: a.AwardName,
+                AwardType: a.AwardType,
+                IsActive:  a.IsActive,
+            })
+        }
+        
+        result = append(result, responses.PeriodWithAwardsResponse{
+            PeriodID:     p.PeriodID.String(),
+            AcademicYear: p.AcademicYear,
+            Semester:     p.Semester,
+            Awards:       awards,
+        })
+    }
+    
+    return result, nil
+}
+
+func (u *SDUseCase) GetAwardDetail(ctx context.Context, userID uuid.UUID, awardID uuid.UUID) (*responses.AwardResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    award, err := u.repo.GetAwardById(ctx, awardID)
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลรางวัลที่ระบุ")
+    }
+
+    if award.CampusID != campusID && award.CampusID != 0 {
+        return nil, errors.New("คุณไม่มีสิทธิ์เข้าถึงข้อมูลรางวัลของวิทยาเขตอื่น")
+    }
+
+    return &responses.AwardResponse{
+        AwardID:         award.AwardID.String(),
+        AwardName:       award.AwardName,
+        AwardType:       award.AwardType,
+        Description:     award.Description,
+        IsActive:        award.IsActive,
+        AcademicYear:    award.Period.AcademicYear,
+        Semester:        award.Period.Semester,
+        TemplateFileURL: award.TemplateFileURL,
+    }, nil
+}
+
+func (u *SDUseCase) GetPeriodDetail(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (responses.PeriodDetailResponse, error) {
+    period, err := u.repo.FindPeriodByID(ctx, periodID)
+    if err != nil {
+        return responses.PeriodDetailResponse{}, err
+    }
+
+    return utils.MapToPeriodDetailResponse(period), nil
+}
+
+func (u *SDUseCase) GetAnnouncementDetail(ctx context.Context, id uuid.UUID) (*responses.AnnouncementResponse, error) {
+    announcement, err := u.announcementRepo.GetAnnouncementByID(ctx, id)
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลประกาศ หรือประกาศยังไม่ถูกเผยแพร่")
+    }
+
+    return utils.MapToAnnouncementResponse(announcement), nil
 }

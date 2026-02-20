@@ -43,9 +43,6 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	// Required Auth
 	protected := api.Group("")
 	protected.Use(middlewares.RequiredAuthMiddleware(config.JWTSecret, encryptor))
-
-	// Announcement Routes
-	protected.Get("/announcements", handler.SD.GetPublicAnnouncements)
 	
 	// Student Routes
 	student := protected.Group("/student")
@@ -67,15 +64,20 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Get("/periods", handler.SD.GetAllPeriods)
 		sd.Put("/periods/:id", handler.SD.UpdatePeriod)
 		sd.Delete("/periods/:id", handler.SD.DeletePeriod)
+		sd.Get("/periods/:id", handler.SD.GetPeriodByID)
 		// award routes
 		sd.Post("/awards", handler.SD.CreateAward)
 		sd.Put("/awards/:id", handler.SD.UpdateAward)
 		sd.Delete("/awards/:id", handler.SD.DeleteAward)
-		sd.Get("/awards", handler.SD.GetAvailableAwards)
+		sd.Get("/awards", handler.SD.GetCampusAwardsByPeriod)
+		sd.Get("/awards-type", handler.SD.GetAvailableAwards)
+		sd.Get("/awards/:id", handler.SD.GetAwardByID)
 		// announcement routes
 		sd.Post("/announcements", handler.SD.CreateAnnouncement)
 		sd.Put("/announcements/:id", handler.SD.UpdateAnnouncement)
 		sd.Delete("/announcements/:id", handler.SD.DeleteAnnouncement)
+		sd.Get("/announcements", handler.SD.GetPublicAnnouncements)
+		sd.Get("/announcements/:id", handler.SD.GetAnnouncementByID)
 		// Requests routes
 		sd.Get("/requests", handler.SD.GetPendingApplications)
 		sd.Patch("/requests/:id/review", handler.SD.ReviewApplication)

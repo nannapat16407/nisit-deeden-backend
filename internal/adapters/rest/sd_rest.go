@@ -43,7 +43,12 @@ func (h *SDHandler) CreatePeriod(c *fiber.Ctx) error {
 
 // GET /api/sd/periods
 func (h *SDHandler) GetAllPeriods(c *fiber.Ctx) error {
-    periods, err := h.useCase.GetAllPeriods(c.Context())
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    periods, err := h.useCase.GetAllPeriods(c.Context(), userID)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
@@ -315,4 +320,86 @@ func (h *SDHandler) GetAvailableAwards(c *fiber.Ctx) error {
         "message": "ดึงข้อมูลรางวัลสำหรับเลือกประเภทสำเร็จ",
         "data":    res,
     })
+}
+
+// GET /api/sd/awards
+func (h *SDHandler) GetCampusAwardsByPeriod(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetCampusAwardsByPeriod(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลรายการรางวัลแยกตามช่วงเวลาสำเร็จ",
+        "data":    res,
+    })
+}
+
+// GET /api/sd/awards/:id
+func (h *SDHandler) GetAwardByID(c *fiber.Ctx) error {
+    awardID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID รางวัลไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetAwardDetail(c.UserContext(), userID, awardID)
+    if err != nil {
+        return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลรายละเอียดรางวัลสำเร็จ",
+        "data":    res,
+    })
+}
+
+// GET /api/sd/periods/:id
+func (h *SDHandler) GetPeriodByID(c *fiber.Ctx) error {
+    id, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ ID ไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetPeriodDetail(c.UserContext(), userID, id)
+    if err != nil {
+        return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(fiber.StatusOK).JSON(fiber.Map{
+        "message": "ดึงข้อมูลรอบการสมัครสำเร็จ",
+        "data":    res,
+    })
+}
+
+// GET /api/announcements/:id
+func (h *SDHandler) GetAnnouncementByID(c *fiber.Ctx) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "ID ของประกาศไม่ถูกต้อง"})
+	}
+
+	res, err := h.useCase.GetAnnouncementDetail(c.UserContext(), id)
+	if err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "ดึงข้อมูลประกาศสำเร็จ",
+		"data":    res,
+	})
 }

@@ -223,3 +223,62 @@ func MapToAnnouncementResponses(announcements []*models.Announcement) []response
     }
     return mapped
 }
+
+func MapToPeriodDetailResponse(p *models.Period) responses.PeriodDetailResponse {
+	awardResponses := make([]responses.AwardDetailResponse, 0)
+	for _, a := range p.Awards {
+		awardResponses = append(awardResponses, responses.AwardDetailResponse{
+			CampusID:        a.CampusID,
+			AwardID:         a.AwardID.String(),
+			AwardName:       a.AwardName,
+			AwardType:       a.AwardType,
+			IsActive:        a.IsActive,
+			Description:     a.Description,
+			TemplateFileURL: a.TemplateFileURL,
+			RequirementJSON: a.RequirementJSON,
+			PeriodID:        a.PeriodID.String(),
+			Campus: responses.CampusResponse{
+				CampusID:   a.CampusID,
+				CampusName: formatCampusName(a.CampusID, a.Campus.CampusName),
+			},
+		})
+	}
+
+	return responses.PeriodDetailResponse{
+		PeriodID:     p.PeriodID.String(),
+		AcademicYear: p.AcademicYear,
+		Semester:     p.Semester,
+		PeriodStart:  p.PeriodStart.Format(time.RFC3339),
+		PeriodEnd:    p.PeriodEnd.Format(time.RFC3339),
+		CampusID:     p.CampusID,
+		Campus: responses.CampusResponse{
+			CampusID:   p.CampusID,
+			CampusName: formatCampusName(p.CampusID, p.Campus.CampusName),
+		},
+		CommitteeFileURL: p.CommitteeFileURL,
+		PresidentFileURL: p.PresidentFileURL,
+	}
+}
+
+func formatCampusName(id int, name string) string {
+	if id == 0 {
+		return "ทุกวิทยาเขต"
+	}
+	return name
+}
+
+func MapToAnnouncementResponse(a *models.Announcement) *responses.AnnouncementResponse {
+	campusName := a.Campus.CampusName
+	if a.CampusID == 0 {
+		campusName = "ส่วนกลาง (มหาวิทยาลัย)"
+	}
+
+	return &responses.AnnouncementResponse{
+		AnnouncementID: a.AnnouncementID.String(),
+		Title:          a.Title,
+		Description:    a.Description,
+		IsActive:       a.IsActive,
+		CampusName:     campusName,
+		CreatedAt:      a.CreatedAt.Format(time.RFC3339),
+	}
+}
