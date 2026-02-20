@@ -62,8 +62,37 @@ func (u *SDUseCase) CreatePeriod(ctx context.Context, userID uuid.UUID, req requ
     return period, nil
 }
 
-func (u *SDUseCase) GetAllPeriods(ctx context.Context) ([]*models.Period, error) {
-	return u.repo.FindAllPeriods(ctx)
+func (u *SDUseCase) GetAllPeriods(ctx context.Context, userID uuid.UUID) ([]responses.PeriodResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, fmt.Errorf("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้: %w", err)
+    }
+
+    periods, err := u.repo.FindAllPeriods(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    var res []responses.PeriodResponse
+    for _, p := range periods {
+
+        awardList := []responses.AwardSummaryResponse{}
+        for _, a := range p.Awards {
+            awardList = append(awardList, responses.AwardSummaryResponse{
+                AwardID:   a.AwardID.String(),
+                AwardName: a.AwardName,
+                IsActive:  a.IsActive,
+            })
+        }
+
+        res = append(res, responses.PeriodResponse{
+            PeriodID:     p.PeriodID.String(),
+            AcademicYear: p.AcademicYear,
+            Semester:     p.Semester,
+        })
+    }
+
+    return res, nil
 }
 
 func (u *SDUseCase) CreateAward(ctx context.Context, userID uuid.UUID, req requests.CreateAwardRequest) (*models.Award, error) {
@@ -352,4 +381,13 @@ func (u *SDUseCase) GetAwardDetail(ctx context.Context, userID uuid.UUID, awardI
         Semester:        award.Period.Semester,
         TemplateFileURL: award.TemplateFileURL,
     }, nil
+}
+
+func (u *SDUseCase) GetPeriodDetail(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (responses.PeriodDetailResponse, error) {
+    period, err := u.repo.FindPeriodByID(ctx, periodID)
+    if err != nil {
+        return responses.PeriodDetailResponse{}, err
+    }
+
+    return utils.MapToPeriodDetailResponse(period), nil
 }

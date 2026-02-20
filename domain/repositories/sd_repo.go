@@ -9,7 +9,7 @@ import (
 
 type SDRepository interface {
 	SavePeriod(ctx context.Context, period *models.Period) error
-	FindAllPeriods(ctx context.Context) ([]*models.Period, error)
+	FindAllPeriods(ctx context.Context, campusID int) ([]*models.Period, error)
 	SaveAward(ctx context.Context, award *models.Award) error
 
 	UpdatePeriod(ctx context.Context, id uuid.UUID, period *models.Period) error
@@ -21,4 +21,5 @@ type SDRepository interface {
 	GetCurrentPeriodWithAwards(ctx context.Context, campusID int) (*models.Period, error)
 	FindPeriodsWithAwardsByCampus(ctx context.Context, campusID int) ([]*models.Period, error)
 	GetAwardById(ctx context.Context, id uuid.UUID) (*models.Award, error)
+	FindPeriodByID(ctx context.Context, id uuid.UUID) (*models.Period, error)
 }
