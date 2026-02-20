@@ -218,7 +218,7 @@ func runMassiveSeed(db *gorm.DB) {
 		models.StatusPendingCommittee, models.StatusPendingPresident,
 		models.StatusNeedsDocs,
 		models.StatusRejectedHead, models.StatusRejectedViceDean,
-		models.StatusRejectedDean, models.StatusRejectedComm,
+		models.StatusRejectedDean, models.StatusRejectedCommittee,
 	}
 
 	for i := 1; i <= 200; i++ {
