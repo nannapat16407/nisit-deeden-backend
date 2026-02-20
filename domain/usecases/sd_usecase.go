@@ -292,3 +292,64 @@ func (u *SDUseCase) GetAvailableAwards(ctx context.Context, userID uuid.UUID) ([
     }
     return res, nil
 }
+
+func (u *SDUseCase) GetCampusAwardsByPeriod(ctx context.Context, userID uuid.UUID) ([]responses.PeriodWithAwardsResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    periods, err := u.repo.FindPeriodsWithAwardsByCampus(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    var result []responses.PeriodWithAwardsResponse
+    for _, p := range periods {
+        var awards []responses.AwardSummaryResponse
+        for _, a := range p.Awards {
+            awards = append(awards, responses.AwardSummaryResponse{
+                AwardID:   a.AwardID.String(),
+                AwardName: a.AwardName,
+                AwardType: a.AwardType,
+                IsActive:  a.IsActive,
+            })
+        }
+        
+        result = append(result, responses.PeriodWithAwardsResponse{
+            PeriodID:     p.PeriodID.String(),
+            AcademicYear: p.AcademicYear,
+            Semester:     p.Semester,
+            Awards:       awards,
+        })
+    }
+    
+    return result, nil
+}
+
+func (u *SDUseCase) GetAwardDetail(ctx context.Context, userID uuid.UUID, awardID uuid.UUID) (*responses.AwardResponse, error) {
+    campusID, err := u.user.GetCampusIDByUserID(ctx, userID)
+    if err != nil {
+        return nil, errors.New("ไม่สามารถระบุวิทยาเขตของเจ้าหน้าที่ได้")
+    }
+
+    award, err := u.repo.GetAwardById(ctx, awardID)
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลรางวัลที่ระบุ")
+    }
+
+    if award.CampusID != campusID && award.CampusID != 0 {
+        return nil, errors.New("คุณไม่มีสิทธิ์เข้าถึงข้อมูลรางวัลของวิทยาเขตอื่น")
+    }
+
+    return &responses.AwardResponse{
+        AwardID:         award.AwardID.String(),
+        AwardName:       award.AwardName,
+        AwardType:       award.AwardType,
+        Description:     award.Description,
+        IsActive:        award.IsActive,
+        AcademicYear:    award.Period.AcademicYear,
+        Semester:        award.Period.Semester,
+        TemplateFileURL: award.TemplateFileURL,
+    }, nil
+}

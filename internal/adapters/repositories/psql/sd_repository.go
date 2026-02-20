@@ -97,3 +97,21 @@ func (r *SDRepository) GetCurrentPeriodWithAwards(ctx context.Context, campusID 
     
     return &period, nil
 }
+
+func (r *SDRepository) FindPeriodsWithAwardsByCampus(ctx context.Context, campusID int) ([]*models.Period, error) {
+    var periods []*models.Period
+    
+    err := r.db.WithContext(ctx).
+        Preload("Awards"). 
+        Where("campus_id = ? OR campus_id = 0", campusID).
+        Order("academic_year DESC, semester DESC").
+        Find(&periods).Error
+        
+    return periods, err
+}
+
+func (r *SDRepository) GetAwardById(ctx context.Context, id uuid.UUID) (*models.Award, error) {
+    var award models.Award
+    err := r.db.WithContext(ctx).Preload("Period").Preload("Campus").Where("award_id = ?", id).First(&award).Error
+    return &award, err
+}

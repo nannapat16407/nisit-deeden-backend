@@ -316,3 +316,44 @@ func (h *SDHandler) GetAvailableAwards(c *fiber.Ctx) error {
         "data":    res,
     })
 }
+
+// GET /api/sd/awards
+func (h *SDHandler) GetCampusAwardsByPeriod(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetCampusAwardsByPeriod(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลรายการรางวัลแยกตามช่วงเวลาสำเร็จ",
+        "data":    res,
+    })
+}
+
+// GET /api/sd/awards/:id
+func (h *SDHandler) GetAwardByID(c *fiber.Ctx) error {
+    awardID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID รางวัลไม่ถูกต้อง"})
+    }
+
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    res, err := h.useCase.GetAwardDetail(c.UserContext(), userID, awardID)
+    if err != nil {
+        return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "message": "ดึงข้อมูลรายละเอียดรางวัลสำเร็จ",
+        "data":    res,
+    })
+}

@@ -18,3 +18,17 @@ type AwardDropdownResponse struct {
     AwardID   string `json:"id"`
     AwardName string `json:"name"`
 }
+
+type AwardSummaryResponse struct {
+    AwardID   string `json:"award_id"`
+    AwardName string `json:"award_name"`
+    AwardType string `json:"award_type"`
+    IsActive  bool   `json:"is_active"`
+}
+
+type PeriodWithAwardsResponse struct {
+    PeriodID     string                 `json:"period_id"`
+    AcademicYear int                    `json:"academic_year"`
+    Semester     int                    `json:"semester"`
+    Awards       []AwardSummaryResponse `json:"awards"`
+}
