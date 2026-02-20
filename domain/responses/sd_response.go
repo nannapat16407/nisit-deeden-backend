@@ -37,6 +37,8 @@ type PeriodResponse struct {
     PeriodID     string `json:"period_id"`
     AcademicYear int    `json:"academic_year"`
     Semester     int    `json:"semester"`
+    StartDate    string `json:"start_date"`
+    EndDate      string `json:"end_date"`
 }
 
 type PeriodDetailResponse struct {

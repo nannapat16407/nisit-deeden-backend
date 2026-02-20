@@ -282,3 +282,13 @@ func MapToAnnouncementResponse(a *models.Announcement) *responses.AnnouncementRe
 		CreatedAt:      a.CreatedAt.Format(time.RFC3339),
 	}
 }
+
+func MapToPeriodResponse(p *models.Period) responses.PeriodResponse {
+    return responses.PeriodResponse{
+        PeriodID:     p.PeriodID.String(),
+        AcademicYear: p.AcademicYear,
+        Semester:     p.Semester,
+        StartDate:    p.PeriodStart.Format(time.RFC3339),
+        EndDate:      p.PeriodEnd.Format(time.RFC3339),
+    }
+}

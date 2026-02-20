@@ -85,11 +85,7 @@ func (u *SDUseCase) GetAllPeriods(ctx context.Context, userID uuid.UUID) ([]resp
             })
         }
 
-        res = append(res, responses.PeriodResponse{
-            PeriodID:     p.PeriodID.String(),
-            AcademicYear: p.AcademicYear,
-            Semester:     p.Semester,
-        })
+        res = append(res, utils.MapToPeriodResponse(p))
     }
 
     return res, nil
