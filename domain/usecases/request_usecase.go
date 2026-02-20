@@ -136,3 +136,12 @@ func (u *RequestUseCase) GetRequestDetails(ctx context.Context, requestID uuid.U
     }
     return request, nil
 }
+
+func (u *RequestUseCase) GetRequestDetail(ctx context.Context, reqID uuid.UUID) (*responses.RequestDetailResponseByID, error) {
+	req, err := u.repo.FindRequestByID(ctx, reqID)
+	if err != nil {
+		return nil, errors.New("ไม่พบคำร้องที่ระบุ")
+	}
+
+	return utils.MapToRequestDetailResponseByID(req), nil
+}

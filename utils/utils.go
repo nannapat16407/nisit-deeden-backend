@@ -293,3 +293,25 @@ func MapToPeriodResponse(p *models.Period) responses.PeriodResponse {
         IsActive:     p.IsActive,
     }
 }
+
+func MapToRequestDetailResponseByID(r *models.Request) *responses.RequestDetailResponseByID {
+	attachments := make([]responses.AttachmentResponse, 0)
+	for _, att := range r.Attachments {
+		attachments = append(attachments, responses.AttachmentResponse{
+			AttachmentID: att.AttachmentID.String(),
+			FileURL:      att.FileURL,
+		})
+	}
+
+	return &responses.RequestDetailResponseByID{
+		RequestID:    r.RequestID.String(),
+		CampusID:     r.CampusID,
+		AwardID:      r.AwardID.String(),
+		AwardName:    r.Award.AwardName,
+		AcademicYear: r.Award.Period.AcademicYear,
+		Semester:     r.Award.Period.Semester,
+		Status:       string(r.Status),
+		CreatedAt:    r.CreatedAt.Format("02 Jan 2006 15:04"),
+		Attachments:  attachments,
+	}
+}

@@ -219,3 +219,14 @@ func (r *RequestRepository) createLog(tx *gorm.DB, requestID uuid.UUID, status m
         Time:       time.Now(),
     }).Error
 }
+
+func (r *RequestRepository) FindRequestByID(ctx context.Context, id uuid.UUID) (*models.Request, error) {
+	var request models.Request
+	err := r.db.WithContext(ctx).
+		Preload("Award").
+		Preload("Award.Period").
+		Preload("Attachments").
+		Where("request_id = ?", id).
+		First(&request).Error
+	return &request, err
+}
