@@ -262,7 +262,7 @@ func runMassiveSeed(db *gorm.DB) {
 				RequestID:    requestID,
 				AttachmentID: uuid.New(),
 				FileType:     "application/pdf",
-				FileURL:      "https://storage.ku.th/files/transcript.pdf",
+				FileURL:      "https://meepos.s3.ap-southeast-1.amazonaws.com/applications/d94c0ea5-117c-487b-b81a-7120b917d752/General-Request.pdf/General-Request.pdf",
 				CreatedAt:    createdAt,
 			})
 		}

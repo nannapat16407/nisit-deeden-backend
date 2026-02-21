@@ -38,15 +38,20 @@ type AwardResponse struct {
 }
 
 type ApplicationResponse struct {
-	RequestID    string               `json:"request_id"`
-	CampusID     int                  `json:"campus_id"`
-	AwardID      string               `json:"award_id"`
-	AwardName    string               `json:"award_name"`
-	AcademicYear int                  `json:"academic_year"`
-	Semester     int                  `json:"semester"`
-	Status       string               `json:"status"`
-	CreatedAt    string               `json:"created_at"`
-	Attachments  []AttachmentResponse `json:"attachments"`
+	RequestID      string               `json:"request_id"`
+	CampusID       int                  `json:"campus_id"`
+	AwardID        string               `json:"award_id"`
+	AwardName      string               `json:"award_name"`
+	AcademicYear   int                  `json:"academic_year"`
+	Semester       int                  `json:"semester"`
+	Status         string               `json:"status"`
+	CreatedAt      string               `json:"created_at"`
+	OwnerPrefix    string               `json:"owner_prefix"`
+	OwnerFName     string               `json:"owner_fname"`
+	OwnerLName     string               `json:"owner_lname"`
+	OwnerStudentID string               `json:"owner_student_id"`
+	OwnerEmail     string               `json:"owner_email"`
+	Attachments    []AttachmentResponse `json:"attachments"`
 }
 
 type IsAppliedResponse struct {
