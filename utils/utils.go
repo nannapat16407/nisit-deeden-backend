@@ -1,9 +1,11 @@
 package utils
 
 import (
-    "time"
-    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
-    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
+	"fmt"
+	"time"
+
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
 )
 
 func MapToSubmitResponse(m *models.Request) responses.SubmitApplicationResponse {
@@ -123,13 +125,21 @@ func MapToRequestDetailResponse(m *models.Request) responses.RequestDetailRespon
 
     timeline := []responses.TimelineLog{}
     for _, l := range m.Logs {
+        approverFullName := fmt.Sprintf("%s %s %s", l.Approver.Prefix, l.Approver.Fname, l.Approver.Lname)
+        
+        if l.Approver.Fname == "" {
+            approverFullName = "หัวหน้าภาควิชา/เจ้าหน้าที่" 
+        }
+
         timeline = append(timeline, responses.TimelineLog{
             Action:       string(l.Status), 
             Comment:      l.Comment,
-            ApproverName: l.Approver.Fname + " " + l.Approver.Lname,
+            ApproverName: approverFullName,
             Timestamp:    l.Time, 
         })
     }
+
+    studentFullName := fmt.Sprintf("%s %s %s", m.Owner.Prefix, m.Owner.Fname, m.Owner.Lname)
 
     return responses.RequestDetailResponse{
         RequestID:    m.RequestID.String(),
@@ -140,7 +150,7 @@ func MapToRequestDetailResponse(m *models.Request) responses.RequestDetailRespon
         Status:       string(m.Status),
         StatusThai:   statusThaiMap[string(m.Status)],
         CreatedAt:    m.CreatedAt,
-        StudentName:  m.Owner.Fname + " " + m.Owner.Lname,
+        StudentName:  studentFullName,
         Logs:         timeline,
     }
 }

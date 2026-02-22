@@ -226,6 +226,7 @@ func (r *RequestRepository) FindRequestByID(ctx context.Context, id uuid.UUID) (
 		Preload("Award").
 		Preload("Award.Period").
 		Preload("Attachments").
+        Preload("Logs.Approver").
 		Where("request_id = ?", id).
 		First(&request).Error
 	return &request, err

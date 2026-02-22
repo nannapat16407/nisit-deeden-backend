@@ -2,7 +2,9 @@ package psql
 
 import (
 	"context"
+	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
@@ -26,8 +28,58 @@ func (r *StudentRepository) FindAllActiveAwards(ctx context.Context) ([]*models.
 	return awards, err
 }
 
-func (r *StudentRepository) CreateRequestWithAttachments(ctx context.Context, req *models.Request, attachments []models.Attachment) error {
-    return r.db.WithContext(ctx).Create(req).Error
+func (r *StudentRepository) CreateRequestWithAttachments(
+    ctx context.Context, 
+    req *models.Request, 
+    attachments []models.Attachment, 
+    refID int,
+) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if err := tx.Create(req).Error; err != nil {
+            return err
+        }
+
+        if err := r.createInitialLog(tx, req.RequestID, req.Status, refID, "นิสิตยื่นคำร้อง (รอหัวหน้าภาควิชาตรวจสอบ)"); err != nil {
+            return err
+        }
+
+        return nil
+    })
+}
+
+func (r *StudentRepository) createInitialLog(
+    tx *gorm.DB, 
+    requestID uuid.UUID, 
+    status models.RequestStatus, 
+    refID int,
+    comment string,
+) error {
+    var headUserIDStr string 
+
+    err := tx.Model(&models.User{}).
+        Select("\"User\".user_id").
+        Joins("JOIN \"Role\" ON \"Role\".role_id = \"User\".role_id").
+        Where("\"Role\".role_name = ? AND \"User\".ref_id = ?", "DEPARTMENT_HEAD", strconv.Itoa(refID)).
+        Limit(1).
+        Scan(&headUserIDStr).Error
+
+    if err != nil || headUserIDStr == "" {
+        return fmt.Errorf("ไม่พบหัวหน้าภาควิชาสำหรับรหัส %d: %w", refID, err)
+    }
+
+    headUserID, err := uuid.Parse(headUserIDStr)
+    if err != nil {
+        return fmt.Errorf("รูปแบบ UUID ของหัวหน้าภาควิชาไม่ถูกต้อง: %w", err)
+    }
+
+    return tx.Create(&models.ApproveLog{
+        ApproveID:  uuid.New(),
+        RequestID:  requestID,
+        ApproverID: headUserID,
+        Status:     status,
+        Comment:    comment,
+        Time:       time.Now(),
+    }).Error
 }
 
 func (r *StudentRepository) FindRequestsByOwner(ctx context.Context, userID uuid.UUID) ([]*models.Request, error) {

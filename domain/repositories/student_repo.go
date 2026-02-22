@@ -11,7 +11,7 @@ type StudentRepository interface {
 	FindRequestsByOwner(ctx context.Context, userID uuid.UUID) ([]*models.Request, error)
 	FindAwardsByCampus(ctx context.Context, campusID int) ([]*models.Award, error)
 	GetStudentCampusID(ctx context.Context, deptID int) (int, error)
-	CreateRequestWithAttachments(ctx context.Context, req *models.Request, attachments []models.Attachment) error
+	CreateRequestWithAttachments(ctx context.Context, req *models.Request, attachments []models.Attachment, refID int) error
 	GetDepartmentByRefID(ctx context.Context, refID string) (*models.Department, error)
 	ExistsByOwnerAndAward(ctx context.Context, ownerID uuid.UUID, awardID uuid.UUID) (bool, error)
 }

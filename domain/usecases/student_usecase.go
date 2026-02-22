@@ -67,6 +67,13 @@ func (u *StudentUseCase) SubmitApplication(
     if exists {
         return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว")
     }
+
+    user, err := u.userRepo.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	deptID, _ := strconv.Atoi(user.RefID)
     
     requestID := uuid.New()
 
@@ -99,7 +106,7 @@ func (u *StudentUseCase) SubmitApplication(
     }
 
     application.Attachments = []models.Attachment{attachment}
-    if err := u.repo.CreateRequestWithAttachments(ctx, application, []models.Attachment{attachment}); err != nil {
+    if err := u.repo.CreateRequestWithAttachments(ctx, application, []models.Attachment{attachment}, deptID); err != nil {
         return nil, err
     }
 
