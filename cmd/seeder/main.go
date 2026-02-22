@@ -123,7 +123,7 @@ func runMassiveSeed(db *gorm.DB) {
 		Lname:       "Pro",
 		RefType:     models.RefDepartment,
 		RefID:       "101", // Computer Engineering
-		RoleID:      roleMap["SD_STAFF"],
+		RoleID:      roleMap["STUDENT"],
 		DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
 	})
 
@@ -157,13 +157,37 @@ func runMassiveSeed(db *gorm.DB) {
 	db.Create(&models.User{
 		UserID:   uuid.New(),
 		Username: "head_cpe",
-		Email:    "head@ku.th",
+		Email:    "pleng0789@gmail.com",
 		Prefix:   "ผศ.ดร.",
 		Fname:    "Head",
 		Lname:    "CPE",
 		RefType:  models.RefDepartment,
 		RefID:    "101", // Computer Engineering
 		RoleID:   roleMap["DEPARTMENT_HEAD"],
+	})
+
+	db.Create(&models.User{
+		UserID:   uuid.New(),
+		Username: "pleng",
+		Email:    "pacharaprompang1@gmail.com",
+		Prefix:   "ผศ.ดร.",
+		Fname:    "Pachara",
+		Lname:    "Prompang",
+		RefType:  models.RefDepartment,
+		RefID:    "101", // Computer Engineering
+		RoleID:   roleMap["SD_STAFF"],
+	})
+
+		db.Create(&models.User{
+		UserID:   uuid.New(),
+		Username: "pleng",
+		Email:    "pleng0071@gmail.com",
+		Prefix:   "",
+		Fname:    "Pleng",
+		Lname:    "Pleng",
+		RefType:  models.RefDepartment,
+		RefID:    "101", // Computer Engineering
+		RoleID:   roleMap["ADMIN"],
 	})
 
 	// 8. STAFF USERS (Heads per Dept)
@@ -185,8 +209,19 @@ func runMassiveSeed(db *gorm.DB) {
 	firstNames := []string{"สมชาย", "สมหญิง", "ธนา", "รัตนา", "ปกรณ์", "วรัญญา", "ชัยพล", "นภัสสร", "กิตติ", "สิรินธร"}
 	lastNames := []string{"ใจดี", "มุ่งมั่น", "รักเรียน", "แสงทอง", "วิจิตร", "พานิช", "พงษ์ไทย", "คงกระพัน"}
 
-	log.Printf("👨‍🎓 Seeding 100 students and random requests...")
-	for i := 1; i <= 100; i++ {
+	log.Printf("👨‍🎓 Seeding 200 students and random requests...")
+
+	// Status pool for random generation - widened to include all stages
+	statusPool := []models.RequestStatus{
+		models.StatusPendingHead, models.StatusPendingViceDean,
+		models.StatusPendingDean, models.StatusPendingSD,
+		models.StatusPendingCommittee, models.StatusPendingPresident,
+		models.StatusNeedsDocs,
+		models.StatusRejectedHead, models.StatusRejectedViceDean,
+		models.StatusRejectedDean, models.StatusRejectedCommittee,
+	}
+
+	for i := 1; i <= 200; i++ {
 		studentID := uuid.New()
 		randomDept := deptIDs[rand.Intn(len(deptIDs))]
 
@@ -204,21 +239,57 @@ func runMassiveSeed(db *gorm.DB) {
 		}
 		db.Create(&student)
 
-		if rand.Float32() < 0.7 {
-			statusList := []models.RequestStatus{
-				models.StatusPendingHead, models.StatusPendingViceDean,
-				models.StatusPendingSD, models.StatusNeedsDocs,
-				models.StatusRejectedHead,
-			}
-
+		// 0 to 3 requests per student
+		numRequests := rand.Intn(4)
+		for j := 0; j < numRequests; j++ {
 			requestID := uuid.New()
+			randomStatus := statusPool[rand.Intn(len(statusPool))]
+
+			// Date within last 6 months (approx 180 days)
+			hoursAgo := rand.Intn(24 * 180)
+			createdAt := time.Now().Add(-time.Duration(hoursAgo) * time.Hour)
+
 			db.Create(&models.Request{
 				RequestID:    requestID,
 				CampusID:     1,
 				RequestOwner: studentID,
 				AwardID:      awardIDs[rand.Intn(len(awardIDs))],
-				Status:       statusList[rand.Intn(len(statusList))],
-				CreatedAt:    time.Now().Add(-time.Duration(rand.Intn(100)) * time.Hour),
+				Status:       randomStatus,
+				CreatedAt:    createdAt,
+			})
+
+			db.Create(&models.Attachment{
+				RequestID:    requestID,
+				AttachmentID: uuid.New(),
+				FileType:     "application/pdf",
+				FileURL:      "https://meepos.s3.ap-southeast-1.amazonaws.com/applications/d94c0ea5-117c-487b-b81a-7120b917d752/General-Request.pdf/General-Request.pdf",
+				CreatedAt:    createdAt,
+			})
+		}
+	}
+
+	// Add specific requests for the test user (pachara.pro@ku.th)
+	testUserRequests := 5
+	log.Printf("Creating %d requests for test user (pachara.pro@ku.th)...", testUserRequests)
+
+	// We need the UserID for pachara.pro which was created earlier but not captured in a variable
+	// We can query it or just rely on the fact that we created 'pachara.pro@ku.th' earlier
+	// Ideally we should have captured the UUID.
+	// Since we didn't, we will just query for it.
+	var testUser models.User
+	if err := db.Where("email = ?", "pachara.pro@ku.th").First(&testUser).Error; err == nil {
+		for k := 0; k < testUserRequests; k++ {
+			requestID := uuid.New()
+			randomStatus := statusPool[rand.Intn(len(statusPool))]
+			createdAt := time.Now().Add(-time.Duration(rand.Intn(24*30)) * time.Hour) // Last 30 days
+
+			db.Create(&models.Request{
+				RequestID:    requestID,
+				CampusID:     1,
+				RequestOwner: testUser.UserID,
+				AwardID:      awardIDs[rand.Intn(len(awardIDs))],
+				Status:       randomStatus,
+				CreatedAt:    createdAt,
 			})
 
 			db.Create(&models.Attachment{
@@ -226,8 +297,10 @@ func runMassiveSeed(db *gorm.DB) {
 				AttachmentID: uuid.New(),
 				FileType:     "application/pdf",
 				FileURL:      "https://storage.ku.th/files/transcript.pdf",
-				CreatedAt:    time.Now(),
+				CreatedAt:    createdAt,
 			})
 		}
+	} else {
+		log.Printf("Warning: Test user not found for assigning requests: %v", err)
 	}
 }

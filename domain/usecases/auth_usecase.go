@@ -25,7 +25,7 @@ type AuthUseCase struct {
 	oauthConfig   *oauth2.Config
 	jwtExpiration time.Duration
 	roleRepo      repositories.RoleRepository
-    deptRepo      repositories.DepartmentRepository
+	deptRepo      repositories.DepartmentRepository
 }
 
 func ProvideAuthUseCase(config *configs.Config, userRepo *psql.UserRepository, roleRepo repositories.RoleRepository, deptRepo repositories.DepartmentRepository) *AuthUseCase {
@@ -129,49 +129,49 @@ func (u *AuthUseCase) toResponseUser(user *models.User) *responses.UserInfo {
 		Role:      user.Role.RoleName,
 		Provider:  user.AuthProvider,
 		IsOAuth:   user.AuthProvider == "Google",
-		CreatedAt: time.Now(), 
+		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
 }
 
 func (u *AuthUseCase) RegisterStudent(ctx context.Context, req requests.RegisterStudentRequest) (*models.User, error) {
 	exists, err := u.userRepo.ExistsByUsernameOrEmail(ctx, req.Username, req.Email)
-    if err != nil {
-        return nil, err
-    }
-    if exists {
-        return nil, errors.New("user with this student id or email already exists")
-    }
-	
-    role, err := u.roleRepo.FindByName(ctx, "STUDENT")
-    if err != nil {
-        return nil, errors.New("ไม่พบข้อมูลสิทธิ์การใช้งานสำหรับนิสิต")
-    }
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, errors.New("user with this student id or email already exists")
+	}
 
-    dept, err := u.deptRepo.FindByNameAndFaculty(ctx, req.CampusID, req.FacultyName, req.DepartmentName)
-    if err != nil {
-        return nil, errors.New("ข้อมูลคณะหรือภาควิชาไม่ถูกต้อง")
-    }
+	role, err := u.roleRepo.FindByName(ctx, "STUDENT")
+	if err != nil {
+		return nil, errors.New("ไม่พบข้อมูลสิทธิ์การใช้งานสำหรับนิสิต")
+	}
 
-    newUser := &models.User{
-        UserID:       uuid.New(),
-        RefType:      models.RefDepartment,
-        RoleID:       role.RoleID,
-        RefID:        strconv.Itoa(dept.DepartmentID), 
-        Username:     req.Username,
-        Prefix:       req.Prefix,
-        Fname:        req.Fname,
-        Lname:        req.Lname,
-        Email:        req.Email,
-        DateOfBirth:  req.DateOfBirth,
-        ProfileURL:   &req.ProfileURL,
-        AuthProvider: "GOOGLE",
-        Password:     "AUTH_VIA_GOOGLE",
-    }
+	dept, err := u.deptRepo.FindByNameAndFaculty(ctx, req.CampusID, req.FacultyName, req.DepartmentName)
+	if err != nil {
+		return nil, errors.New("ข้อมูลคณะหรือภาควิชาไม่ถูกต้อง")
+	}
 
-    if err := u.userRepo.Create(ctx, newUser); err != nil {
-        return nil, err
-    }
+	newUser := &models.User{
+		UserID:       uuid.New(),
+		RefType:      models.RefDepartment,
+		RoleID:       role.RoleID,
+		RefID:        strconv.Itoa(dept.DepartmentID),
+		Username:     req.Username,
+		Prefix:       req.Prefix,
+		Fname:        req.Fname,
+		Lname:        req.Lname,
+		Email:        req.Email,
+		DateOfBirth:  req.DateOfBirth,
+		ProfileURL:   &req.ProfileURL,
+		AuthProvider: "GOOGLE",
+		Password:     "AUTH_VIA_GOOGLE",
+	}
 
-    return newUser, nil
+	if err := u.userRepo.Create(ctx, newUser); err != nil {
+		return nil, err
+	}
+
+	return newUser, nil
 }
