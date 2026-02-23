@@ -57,6 +57,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		student.Get("/profile", handler.Student.GetProfile)
 		student.Get("/check-application", handler.Student.IsAppliedInPeriod)
 		student.Get("/current-period", handler.Student.GetCurrentPeriodAwards)
+		student.Patch("/requests/:id/resubmit", handler.Student.ResubmitDocuments)
 	}
 
 	// SD Routes
@@ -70,7 +71,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Get("/periods/:id", handler.SD.GetPeriodByID)
 		// award routes
 		sd.Post("/awards", handler.SD.CreateAward)
-		sd.Put("/awards/:id", handler.SD.UpdateAward)
+		sd.Patch("/awards/:id", handler.SD.UpdateAward)
 		sd.Delete("/awards/:id", handler.SD.DeleteAward)
 		sd.Get("/awards", handler.SD.GetCampusAwardsByPeriod)
 		sd.Get("/awards-type", handler.SD.GetAvailableAwards)

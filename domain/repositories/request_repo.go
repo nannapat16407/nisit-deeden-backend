@@ -18,4 +18,5 @@ type RequestRepository interface {
 	CheckStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error)
 	BulkUpdateStatus(ctx context.Context, approveIDs []uuid.UUID, rejectIDs []uuid.UUID, approveStatus models.RequestStatus, rejectStatus models.RequestStatus, userID uuid.UUID, comment string, campusID int) error
 	FindRequestByID(ctx context.Context, requestID uuid.UUID) (*models.Request, error)
+	UpdateResubmitRequest(ctx context.Context, requestID uuid.UUID, attachments []models.Attachment, userID uuid.UUID) error
 }

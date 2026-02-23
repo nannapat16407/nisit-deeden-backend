@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"strconv"
 	"time"
 
@@ -179,4 +180,38 @@ func (u *StudentUseCase) GetCurrentPeriodAwards(ctx context.Context, userID uuid
         PeriodID: period.PeriodID.String(),
         Awards:   awardResponses,
     }, nil
+}
+
+func (u *StudentUseCase) ResubmitDocuments(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, files []*multipart.FileHeader) error {
+    request, err := u.request.FindRequestByID(ctx, requestID)
+    if err != nil {
+        return err
+    }
+    if request.RequestOwner != userID {
+        return errors.New("คุณไม่มีสิทธิ์แก้ไขคำร้องนี้")
+    }
+    if request.Status != "NEEDS_DOCS" {
+        return errors.New("คำร้องนี้ไม่ได้อยู่ในสถานะที่ต้องส่งเอกสารเพิ่ม")
+    }
+
+    var attachments []models.Attachment
+    for _, fileHeader := range files {
+        fileName := fmt.Sprintf("%d_%s", time.Now().UnixNano(), fileHeader.Filename)
+        uploadPath := fmt.Sprintf("applications/%s/additional/%s", requestID.String(), fileName)
+
+        fileURL, err := u.s3.UploadFile(ctx, fileHeader, uploadPath)
+        if err != nil {
+            return fmt.Errorf("failed to upload file %s: %v", fileHeader.Filename, err)
+        }
+
+        attachments = append(attachments, models.Attachment{
+            RequestID:    requestID,
+            AttachmentID: uuid.New(),
+            FileType:     fileHeader.Header.Get("Content-Type"),
+            FileURL:      fileURL,
+            CreatedAt:    time.Now(),
+        })
+    }
+
+    return u.request.UpdateResubmitRequest(ctx, requestID, attachments, userID)
 }

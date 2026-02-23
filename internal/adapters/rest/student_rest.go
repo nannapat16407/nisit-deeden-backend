@@ -186,3 +186,28 @@ func (h *StudentHandler) GetCurrentPeriodAwards(c *fiber.Ctx) error {
         "data":    response,
     })
 }
+
+// PATCH /api/student/request/:id/resubmit
+func (h *StudentHandler) ResubmitDocuments(c *fiber.Ctx) error {
+    userID, _ := h.getUserID(c)
+    requestID, err := uuid.Parse(c.Params("id"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "invalid request id"})
+    }
+
+    form, err := c.MultipartForm()
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "failed to parse form"})
+    }
+    files := form.File["files"]
+
+    if len(files) == 0 {
+        return c.Status(400).JSON(fiber.Map{"error": "กรุณาแนบเอกสารอย่างน้อย 1 ไฟล์"})
+    }
+
+    if err := h.useCase.ResubmitDocuments(c.UserContext(), userID, requestID, files); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(200).JSON(fiber.Map{"message": "ส่งเอกสารเพิ่มเติมสำเร็จ สถานะกำลังรอการตรวจสอบใหม่"})
+}

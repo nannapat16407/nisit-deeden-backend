@@ -234,3 +234,33 @@ func (r *RequestRepository) FindRequestByID(ctx context.Context, id uuid.UUID) (
 		First(&request).Error
 	return &request, err
 }
+
+
+func (r *RequestRepository) UpdateResubmitRequest(ctx context.Context, requestID uuid.UUID, attachments []models.Attachment, studentID uuid.UUID) error {
+    return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+        if len(attachments) > 0 {
+            if err := tx.Create(&attachments).Error; err != nil {
+                return err
+            }
+        }
+
+        if err := tx.Model(&models.Request{}).
+            Where("request_id = ?", requestID).
+            Update("status", models.StatusPendingSD).Error; err != nil {
+            return err
+        }
+
+        if err := tx.Create(&models.ApproveLog{
+            ApproveID:  uuid.New(),
+            RequestID:  requestID,
+            ApproverID: studentID,
+            Status:     models.StatusPendingSD,
+            Comment:    "นิสิตแก้ไขและส่งเอกสารเพิ่มเติมเรียบร้อยแล้ว",
+            Time:       time.Now(),
+        }).Error; err != nil {
+            return err
+        }
+
+        return nil
+    })
+}

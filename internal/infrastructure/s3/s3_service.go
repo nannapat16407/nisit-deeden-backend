@@ -10,6 +10,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 )
 
 type S3Service interface {
@@ -52,25 +53,27 @@ func ProvideS3Service(appCfg *configs.Config) (S3Service, error) {
 }
 
 func (s *s3Service) UploadFile(ctx context.Context, file *multipart.FileHeader, path string) (string, error) {
-	f, err := file.Open()
-	if err != nil {
-		return "", fmt.Errorf("failed to open file: %w", err)
-	}
-	defer f.Close()
+    f, err := file.Open()
+    if err != nil {
+        return "", fmt.Errorf("failed to open file: %w", err)
+    }
+    defer f.Close()
 
-	key := fmt.Sprintf("%s/%s", path, file.Filename)
+    key := path 
 
-	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket:      aws.String(s.bucket),
-		Key:         aws.String(key),
-		Body:        f,
-		ContentType: aws.String(file.Header.Get("Content-Type")),
-	})
+    uploader := manager.NewUploader(s.client)
+    
+    _, err = uploader.Upload(ctx, &s3.PutObjectInput{
+        Bucket:      aws.String(s.bucket),
+        Key:         aws.String(key),
+        Body:        f,
+        ContentType: aws.String(file.Header.Get("Content-Type")),
+    })
 
-	if err != nil {
-		return "", fmt.Errorf("failed to upload to S3: %w", err)
-	}
+    if err != nil {
+        return "", fmt.Errorf("failed to upload to S3: %w", err)
+    }
 
-	location := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucket, s.region, key)
-	return location, nil
+    location := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucket, s.region, key)
+    return location, nil
 }
