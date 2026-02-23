@@ -66,15 +66,15 @@ func (u *AdminUseCase) GetCampusByID(ctx context.Context, id int) (*responses.Ca
 }
 
 func (u *AdminUseCase) UpdateCampus(ctx context.Context, id int, req requests.UpdateCampusRequest) error {
-	updates := make(map[string]interface{})
-	
-	if req.CampusName != "" {
-		updates["campus_name"] = req.CampusName
-	}
+    updates := make(map[string]interface{})
 
-	if req.IsActive {
-		updates["is_active"] = req.IsActive
-	}
+    if req.CampusName != "" {
+        updates["campus_name"] = req.CampusName
+    }
 
-	return u.campusRepo.UpdateCampus(ctx, id, updates)
+    if req.IsActive != nil {
+        updates["is_active"] = *req.IsActive 
+    }
+
+    return u.campusRepo.UpdateCampus(ctx, id, updates)
 }

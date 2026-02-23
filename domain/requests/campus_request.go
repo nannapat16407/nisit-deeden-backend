@@ -9,5 +9,5 @@ type CreateCampusRequest struct {
 
 type UpdateCampusRequest struct {
 	CampusName string `json:"campus_name,omitempty"`
-	IsActive   bool   `json:"is_active,omitempty"`
+	IsActive   *bool   `json:"is_active,omitempty"`
 }
