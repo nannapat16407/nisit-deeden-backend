@@ -125,3 +125,66 @@ func (h *AdminHandler) PatchFaculty(c *fiber.Ctx) error {
     }
     return c.JSON(fiber.Map{"message": "อัปเดตข้อมูลคณะสำเร็จ"})
 }
+
+// CreateDepartment: POST /api/admin/faculty/:facultyID/department
+func (h *AdminHandler) CreateDepartment(c *fiber.Ctx) error {
+    facultyID, err := strconv.Atoi(c.Params("facultyID"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "รหัสคณะไม่ถูกต้อง"})
+    }
+
+    var req requests.CreateDepartmentRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    res, err := h.useCase.CreateDepartment(c.UserContext(), facultyID, req)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(201).JSON(res)
+}
+
+// GetAllDepartmentsByFaculty: GET /api/admin/faculty/:facultyID/departments
+func (h *AdminHandler) GetAllDepartmentsByFaculty(c *fiber.Ctx) error {
+    facultyID, _ := strconv.Atoi(c.Params("facultyID"))
+
+    res, err := h.useCase.GetAllDepartmentsByFaculty(c.UserContext(), facultyID)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(res)
+}
+
+// GetDepartmentByID: GET /api/admin/faculty/:facultyID/department/:deptID
+func (h *AdminHandler) GetDepartmentByID(c *fiber.Ctx) error {
+    facultyID, _ := strconv.Atoi(c.Params("facultyID"))
+    deptID, _ := strconv.Atoi(c.Params("deptID"))
+
+    res, err := h.useCase.GetDepartmentByID(c.UserContext(), facultyID, deptID)
+    if err != nil {
+        return c.Status(404).JSON(fiber.Map{"error": "ไม่พบข้อมูลภาควิชา"})
+    }
+
+    return c.JSON(res)
+}
+
+// PatchDepartment: PATCH /api/admin/faculty/:facultyID/department/:deptID
+func (h *AdminHandler) PatchDepartment(c *fiber.Ctx) error {
+    facultyID, _ := strconv.Atoi(c.Params("facultyID"))
+    deptID, _ := strconv.Atoi(c.Params("deptID"))
+
+    var req requests.UpdateDepartmentRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    err := h.useCase.UpdateDepartment(c.UserContext(), facultyID, deptID, req)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{"message": "อัปเดตข้อมูลภาควิชาสำเร็จ"})
+}

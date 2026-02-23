@@ -13,12 +13,14 @@ import (
 type AdminUseCase struct {
 	campusRepo repositories.CampusRepository
 	facultyRepo repositories.FacultyRepository
+	deptRepo repositories.DepartmentRepository
 }
 
-func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository) *AdminUseCase {
+func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository) *AdminUseCase {
 	return &AdminUseCase{
 		campusRepo:  campusRepo,
 		facultyRepo: facultyRepo,
+		deptRepo:    deptRepo,
 	}
 }
 
@@ -195,4 +197,101 @@ func (u *AdminUseCase) UpdateFaculty(ctx context.Context, campusID, facultyID in
         updates["is_active"] = *req.IsActive
     }
     return u.facultyRepo.UpdateFaculty(ctx, campusID, facultyID, updates)
+}
+
+func (u *AdminUseCase) CreateDepartment(ctx context.Context, facultyID int, req requests.CreateDepartmentRequest) (responses.DepartmentDetailResponse, error) {
+	existingDepts, err := u.deptRepo.FindDepartmentsByFaculty(ctx, facultyID)
+	if err != nil {
+		return responses.DepartmentDetailResponse{}, err
+	}
+
+	nextID := u.findNextAvailableDepartmentID(existingDepts)
+	if nextID == -1 {
+		return responses.DepartmentDetailResponse{}, fmt.Errorf("ภาควิชาในคณะนี้เต็มแล้ว (01-99)")
+	}
+
+	deptModel := models.Department{
+		FacultyID:      facultyID,
+		DepartmentID:   nextID,
+		DepartmentName: req.DepartmentName,
+		IsActive:       true,
+	}
+
+	created, err := u.deptRepo.CreateDepartment(ctx, deptModel)
+	if err != nil {
+		return responses.DepartmentDetailResponse{}, err
+	}
+
+	return responses.DepartmentDetailResponse{
+		FacultyID:      created.FacultyID,
+		DepartmentID:   created.DepartmentID,
+		DepartmentName: created.DepartmentName,
+		IsActive:       created.IsActive,
+	}, nil
+}
+
+func (u *AdminUseCase) GetAllDepartmentsByFaculty(ctx context.Context, facultyID int) ([]responses.DepartmentDetailResponse, error) {
+	depts, err := u.deptRepo.FindDepartmentsByFaculty(ctx, facultyID)
+	if err != nil {
+		return nil, err
+	}
+
+	var res []responses.DepartmentDetailResponse
+	for _, d := range depts {
+		campusID := d.Faculty.CampusID 
+
+		res = append(res, responses.DepartmentDetailResponse{
+			CampusID:       campusID,
+			FacultyID:      d.FacultyID,
+			DepartmentID:   d.DepartmentID,
+			DepartmentName: d.DepartmentName,
+			IsActive:       d.IsActive,
+		})
+	}
+	return res, nil
+}
+
+func (u *AdminUseCase) GetDepartmentByID(ctx context.Context, facultyID, deptID int) (*responses.DepartmentDetailResponse, error) {
+	d, err := u.deptRepo.FindDepartmentByID(ctx, facultyID, deptID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &responses.DepartmentDetailResponse{
+		CampusID:       d.Faculty.CampusID,
+		FacultyID:      d.FacultyID,
+		DepartmentID:   d.DepartmentID,
+		DepartmentName: d.DepartmentName,
+		IsActive:       d.IsActive,
+	}, nil
+}
+
+func (u *AdminUseCase) UpdateDepartment(ctx context.Context, facultyID, deptID int, req requests.UpdateDepartmentRequest) error {
+	dept, err := u.deptRepo.FindDepartmentByID(ctx, facultyID, deptID)
+	if err != nil {
+		return err
+	}
+
+	if req.DepartmentName != nil {
+		dept.DepartmentName = *req.DepartmentName
+	}
+	if req.IsActive != nil {
+		dept.IsActive = *req.IsActive
+	}
+
+	_, err = u.deptRepo.UpdateDepartment(ctx, *dept)
+	return err
+}
+
+func (u *AdminUseCase) findNextAvailableDepartmentID(existing []models.Department) int {
+	used := make(map[int]bool)
+	for _, d := range existing {
+		used[d.DepartmentID] = true
+	}
+	for i := 1; i <= 99; i++ {
+		if !used[i] {
+			return i
+		}
+	}
+	return -1
 }
