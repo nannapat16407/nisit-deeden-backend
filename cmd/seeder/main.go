@@ -59,10 +59,10 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 2. FACULTIES (Bangkhen Only for demo)
 	faculties := []models.Faculty{
-		{CampusID: 1, FacultyID: 10, FacultyName: "คณะวิศวกรรมศาสตร์"},
-		{CampusID: 1, FacultyID: 20, FacultyName: "คณะวิทยาศาสตร์"},
-		{CampusID: 1, FacultyID: 30, FacultyName: "คณะเกษตร"},
-		{CampusID: 1, FacultyID: 40, FacultyName: "คณะมนุษยศาสตร์"},
+		{CampusID: 1, FacultyID: 10, FacultyName: "คณะวิศวกรรมศาสตร์", IsActive: true},
+		{CampusID: 1, FacultyID: 20, FacultyName: "คณะวิทยาศาสตร์", IsActive: true},
+		{CampusID: 1, FacultyID: 30, FacultyName: "คณะเกษตร", IsActive: true},
+		{CampusID: 1, FacultyID: 40, FacultyName: "คณะมนุษยศาสตร์", IsActive: true},
 	}
 	db.Create(&faculties)
 
@@ -71,7 +71,7 @@ func runMassiveSeed(db *gorm.DB) {
 	var deptIDs []int
 	for i, name := range deptNames {
 		id := 101 + i
-		db.Create(&models.Department{FacultyID: 10, DepartmentID: id, DepartmentName: name})
+		db.Create(&models.Department{FacultyID: 10, DepartmentID: id, DepartmentName: name, IsActive: true})
 		deptIDs = append(deptIDs, id)
 	}
 

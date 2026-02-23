@@ -11,10 +11,14 @@ import (
 
 type AdminUseCase struct {
 	campusRepo repositories.CampusRepository
+	facultyRepo repositories.FacultyRepository
 }
 
-func ProvideAdminUseCase(campusRepo repositories.CampusRepository) *AdminUseCase {
-	return &AdminUseCase{campusRepo: campusRepo}
+func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository) *AdminUseCase {
+	return &AdminUseCase{
+		campusRepo:  campusRepo,
+		facultyRepo: facultyRepo,
+	}
 }
 
 func (u *AdminUseCase) CreateCampus(ctx context.Context, req requests.CreateCampusRequest) (responses.CampusResponse, error) {
@@ -77,4 +81,67 @@ func (u *AdminUseCase) UpdateCampus(ctx context.Context, id int, req requests.Up
     }
 
     return u.campusRepo.UpdateCampus(ctx, id, updates)
+}
+
+func (u *AdminUseCase) CreateFaculty(ctx context.Context, req requests.CreateFacultyRequest) (responses.FacultyResponse, error) {
+    faculty := models.Faculty{
+        CampusID:    req.CampusID,
+        FacultyName: req.FacultyName,
+        IsActive:    true,
+    }
+
+	createdFaculty, err := u.facultyRepo.CreateFaculty(ctx, faculty)
+	if err != nil {
+		return responses.FacultyResponse{}, err
+	}
+
+	return responses.FacultyResponse{
+		FacultyID:   createdFaculty.FacultyID,
+		CampusID:    createdFaculty.CampusID,
+		FacultyName: createdFaculty.FacultyName,
+		IsActive:    createdFaculty.IsActive,
+	}, nil
+}
+
+func (u *AdminUseCase) GetAllFacultiesByCampusID(ctx context.Context, campusID int) ([]responses.FacultyResponse, error) {
+    faculties, err := u.facultyRepo.FindFacultiesByCampusID(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    var res []responses.FacultyResponse
+    for _, f := range faculties {
+        res = append(res, responses.FacultyResponse{
+            CampusID:    f.CampusID,
+            FacultyID:   f.FacultyID,
+            FacultyName: f.FacultyName,
+            IsActive:    f.IsActive,
+        })
+    }
+    return res, nil
+}
+
+func (u *AdminUseCase) GetFacultyByID(ctx context.Context, campusID int, facultyID int) (*responses.FacultyResponse, error) {
+    faculty, err := u.facultyRepo.FindFacultyByID(ctx, campusID, facultyID)
+    if err != nil {
+        return nil, err
+    }
+
+    return &responses.FacultyResponse{
+        CampusID:    faculty.CampusID,
+        FacultyID:   faculty.FacultyID,
+        FacultyName: faculty.FacultyName,
+        IsActive:    faculty.IsActive,
+    }, nil
+}
+
+func (u *AdminUseCase) UpdateFaculty(ctx context.Context, campusID, facultyID int, req requests.UpdateFacultyRequest) error {
+    updates := make(map[string]interface{})
+    if req.FacultyName != nil && *req.FacultyName != "" {
+        updates["faculty_name"] = *req.FacultyName
+    }
+    if req.IsActive != nil {
+        updates["is_active"] = *req.IsActive
+    }
+    return u.facultyRepo.UpdateFaculty(ctx, campusID, facultyID, updates)
 }

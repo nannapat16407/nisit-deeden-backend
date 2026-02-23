@@ -32,6 +32,7 @@ var RepositorySet = wire.NewSet(
     psql.ProvideUniversityRepository,
     psql.ProvidePeriodRepository,
     psql.ProvideCampusRepository,
+    psql.ProvideFacultyRepository,
     wire.Bind(new(repositories.UserRepository), new(*psql.UserRepository)),
     wire.Bind(new(repositories.DepartmentRepository), new(*psql.DepartmentRepository)),
     wire.Bind(new(repositories.DepartmentHeadRepository), new(*psql.DepartmentHeadRepository)),
@@ -43,6 +44,7 @@ var RepositorySet = wire.NewSet(
     wire.Bind(new(repositories.UniversityRepository), new(*psql.UniversityRepository)),
     wire.Bind(new(repositories.PeriodRepository), new(*psql.PeriodRepository)),
     wire.Bind(new(repositories.CampusRepository), new(*psql.CampusRepository)),
+    wire.Bind(new(repositories.FacultyRepository), new(*psql.FacultyRepository)),
 )
 
 var ServiceSet = wire.NewSet(

@@ -72,3 +72,56 @@ func (h *AdminHandler) PatchCampus(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{"message": "อัปเดตข้อมูลวิทยาเขตสำเร็จ"})
 }
+
+// CreateFaculty: POST /api/admin/faculty
+func (h *AdminHandler) CreateFaculty(c *fiber.Ctx) error {
+    var req requests.CreateFacultyRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    res, err := h.useCase.CreateFaculty(c.UserContext(), req)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.Status(201).JSON(res)
+}
+
+// GetAllFacultiesByCampusID: GET /api/admin/campus/:campusID/faculties
+func (h *AdminHandler) GetAllFacultiesByCampusID(c *fiber.Ctx) error {
+    campusID, _ := strconv.Atoi(c.Params("campusID"))
+    
+    res, err := h.useCase.GetAllFacultiesByCampusID(c.UserContext(), campusID)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(res)
+}
+
+// GetFacultyByID: GET /api/admin/campus/:campusID/faculty/:facultyID
+func (h *AdminHandler) GetFacultyByID(c *fiber.Ctx) error {
+    campusID, _ := strconv.Atoi(c.Params("campusID"))
+    facultyID, _ := strconv.Atoi(c.Params("facultyID"))
+
+    res, err := h.useCase.GetFacultyByID(c.UserContext(), campusID, facultyID)
+    if err != nil {
+        return c.Status(404).JSON(fiber.Map{"error": "ไม่พบข้อมูลคณะ"})
+    }
+    return c.JSON(res)
+}
+
+// PatchFaculty: PATCH /api/admin/campus/:campusID/faculty/:facultyID
+func (h *AdminHandler) PatchFaculty(c *fiber.Ctx) error {
+    campusID, _ := strconv.Atoi(c.Params("campusID"))
+    facultyID, _ := strconv.Atoi(c.Params("facultyID"))
+
+    var req requests.UpdateFacultyRequest
+    if err := c.BodyParser(&req); err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.UpdateFaculty(c.UserContext(), campusID, facultyID, req); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"message": "อัปเดตข้อมูลคณะสำเร็จ"})
+}
