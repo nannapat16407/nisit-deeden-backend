@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"math/rand"
-	"strconv"
 	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
@@ -47,87 +46,120 @@ func clearDatabase(db *gorm.DB) {
 }
 
 func runMassiveSeed(db *gorm.DB) {
-	rand.Seed(time.Now().UnixNano())
+    rand.Seed(time.Now().UnixNano())
 
-	// 1. CAMPUSES
-	campuses := []models.Campus{
-		{CampusID: 1, CampusName: "บางเขน", IsActive: true},
-		{CampusID: 2, CampusName: "กำแพงแสน", IsActive: true},
-		{CampusID: 3, CampusName: "ศรีราชา", IsActive: true},
-	}
-	db.Create(&campuses)
+    // 1. CAMPUSES
+    campuses := []models.Campus{
+        {CampusID: 1, CampusName: "บางเขน", IsActive: true},
+        {CampusID: 2, CampusName: "กำแพงแสน", IsActive: true},
+        {CampusID: 3, CampusName: "ศรีราชา", IsActive: true},
+    }
+    db.Create(&campuses)
 
-	// 2. FACULTIES (Bangkhen Only for demo)
-	faculties := []models.Faculty{
-		{CampusID: 1, FacultyID: 10, FacultyName: "คณะวิศวกรรมศาสตร์", IsActive: true},
-		{CampusID: 1, FacultyID: 20, FacultyName: "คณะวิทยาศาสตร์", IsActive: true},
-		{CampusID: 1, FacultyID: 30, FacultyName: "คณะเกษตร", IsActive: true},
-		{CampusID: 1, FacultyID: 40, FacultyName: "คณะมนุษยศาสตร์", IsActive: true},
-	}
-	db.Create(&faculties)
+    // 2. FACULTIES (Bangkhen Only for demo)
+    faculties := []models.Faculty{
+        {CampusID: 1, FacultyID: 10, FacultyName: "คณะวิศวกรรมศาสตร์", IsActive: true},
+        {CampusID: 1, FacultyID: 20, FacultyName: "คณะวิทยาศาสตร์", IsActive: true},
+        {CampusID: 1, FacultyID: 30, FacultyName: "คณะเกษตร", IsActive: true},
+        {CampusID: 1, FacultyID: 40, FacultyName: "คณะมนุษยศาสตร์", IsActive: true},
+    }
+    db.Create(&faculties)
 
-	// 3. DEPARTMENTS (Engineering Bangkhen)
-	deptNames := []string{"วิศวกรรมคอมพิวเตอร์", "วิศวกรรมไฟฟ้า", "วิศวกรรมเครื่องกล", "วิศวกรรมโยธา", "วิศวกรรมอุตสาหการ"}
-	var deptIDs []int
-	for i, name := range deptNames {
-		id := 101 + i
-		db.Create(&models.Department{FacultyID: 10, DepartmentID: id, DepartmentName: name, IsActive: true})
-		deptIDs = append(deptIDs, id)
-	}
+    // 3. DEPARTMENTS (Engineering Bangkhen)
+    deptNames := []string{"วิศวกรรมคอมพิวเตอร์", "วิศวกรรมไฟฟ้า", "วิศวกรรมเครื่องกล", "วิศวกรรมโยธา", "วิศวกรรมอุตสาหการ"}
+    var deptRefIDs []string
+    for i, name := range deptNames {
+        deptID := i + 1
+        refID := fmt.Sprintf("%d%02d%02d", 1, 10, deptID)
+        
+        db.Create(&models.Department{
+            FacultyID:      10, 
+            DepartmentID:   deptID, 
+            DepartmentName: name, 
+            RefID:          refID,
+            IsActive:       true,
+        })
+        deptRefIDs = append(deptRefIDs, refID)
+    }
 
-	// 4. PERIODS (Current and Future)
-	periodID := uuid.New()
-	db.Create(&models.Period{
-		PeriodID:     periodID,
-		AcademicYear: 2026,
-		Semester:     2,
-		PeriodStart:  time.Now().AddDate(0, -1, 0),
-		PeriodEnd:    time.Now().AddDate(0, 1, 0),
-		CampusID:     1,
-	})
+    // 4. PERIODS
+    periodID := uuid.New()
+    db.Create(&models.Period{
+        PeriodID:     periodID,
+        AcademicYear: 2026,
+        Semester:     2,
+        PeriodStart:  time.Now().AddDate(0, -1, 0),
+        PeriodEnd:    time.Now().AddDate(0, 1, 0),
+        CampusID:     1,
+    })
 
-	// 5. ROLES (Create for each level)
-	roleMap := make(map[string]uuid.UUID)
-	roleNames := []string{"STUDENT", "DEPARTMENT_HEAD", "VICE_DEAN", "DEAN", "SD_STAFF", "COMMITTEE", "PRESIDENT", "ADMIN"}
-	for _, name := range roleNames {
-		id := uuid.New()
-		db.Create(&models.Role{RoleID: id, RoleName: name, RefType: models.RefCampus, RefID: 1})
-		roleMap[name] = id
-	}
+    // 5. ROLES (Updated RefID to match 5-digit system)
+    roleMap := make(map[string]uuid.UUID)
+    
+    roleDefinitions := []struct {
+        Name    string
+        RefType models.RefType
+        RefID   string
+    }{
+        // ระดับวิทยาเขต (Level 1: C0000)
+        {"ADMIN", models.RefCampus, "10000"},
+        {"PRESIDENT", models.RefCampus, "10000"},
+        {"COMMITTEE", models.RefCampus, "10000"},
+        {"SD_STAFF", models.RefCampus, "10000"},
+        
+        // ระดับคณะ (Level 2: CFF00) - ตัวอย่างคณะวิศวะ (10)
+        {"DEAN", models.RefFaculty, "11000"},
+        {"VICE_DEAN", models.RefFaculty, "11000"},
+        
+        // ระดับภาควิชา (Level 3: CFFDD) - ตัวอย่างภาคคอม (01)
+        {"DEPARTMENT_HEAD", models.RefDepartment, "11001"},
+        {"STUDENT", models.RefDepartment, "11001"},
+    }
 
-	// 6. AWARDS
-	awardTypes := []string{"ทุนเรียนดี", "ทุนกิจกรรมเด่น", "ทุนวิจัยนิสิต", "ทุนช่วยเหลือฉุกเฉิน"}
-	var awardIDs []uuid.UUID
-	for _, name := range awardTypes {
-		id := uuid.New()
-		db.Create(&models.Award{
-			AwardID:     id,
-			CampusID:    1,
-			AwardType:   "ทุนรัฐบาล/มหาลัย",
-			AwardName:   name + " ประจำปี 2569",
-			IsActive:    true,
-			Description: "รายละเอียดทุน " + name,
-			PeriodID:    periodID,
-		})
-		awardIDs = append(awardIDs, id)
-	}
+    for _, r := range roleDefinitions {
+        id := uuid.New()
+        db.Create(&models.Role{
+            RoleID:   id,
+            RoleName: r.Name,
+            RefType:  r.RefType,
+            RefID:    r.RefID,
+        })
+        roleMap[r.Name] = id
+    }
 
-	// 7. SPECIFIC TEST USERS
-	// 7.1 Student (pachara.pro@ku.th)
-	db.Create(&models.User{
-		UserID:      uuid.New(),
-		Username:    "b6410500000",
-		Email:       "pachara.pro@ku.th",
-		Prefix:      "นาย",
-		Fname:       "Pachara",
-		Lname:       "Pro",
-		RefType:     models.RefDepartment,
-		RefID:       "101", // Computer Engineering
-		RoleID:      roleMap["STUDENT"],
-		DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
-	})
+    // 6. AWARDS
+    awardTypes := []string{"ทุนเรียนดี", "ทุนกิจกรรมเด่น", "ทุนวิจัยนิสิต", "ทุนช่วยเหลือฉุกเฉิน"}
+    var awardIDs []uuid.UUID
+    for _, name := range awardTypes {
+        id := uuid.New()
+        db.Create(&models.Award{
+            AwardID:     id,
+            CampusID:    1,
+            AwardType:   "ทุนรัฐบาล/มหาลัย",
+            AwardName:   name + " ประจำปี 2569",
+            IsActive:    true,
+            Description: "รายละเอียดทุน " + name,
+            PeriodID:    periodID,
+        })
+        awardIDs = append(awardIDs, id)
+    }
 
-	db.Create(&models.User{
+    // 7. SPECIFIC TEST USERS (Updated RefID to 5 Digits)
+    // 7.1 Students in Comp Eng (RefID: 11001)
+    db.Create(&models.User{
+        UserID:      uuid.New(),
+        Username:    "b6410500000",
+        Email:       "pachara.pro@ku.th",
+        Prefix:      "นาย",
+        Fname:       "Pachara",
+        Lname:       "Pro",
+        RefType:     models.RefDepartment,
+        RefID:       "11001", // 1-10-01
+        RoleID:      roleMap["STUDENT"],
+        DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
+    })
+
+    db.Create(&models.User{
         UserID:      uuid.New(),
         Username:    "b6610450960",
         Email:       "nannapat.pu@ku.th",
@@ -135,138 +167,142 @@ func runMassiveSeed(db *gorm.DB) {
         Fname:       "Nannapat",
         Lname:       "Puripatpun",
         RefType:     models.RefDepartment,
-        RefID:       "101", // Computer Engineering
+        RefID:       "11001", 
         RoleID:      roleMap["STUDENT"],
         DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
     })
-	
-	// 7.2 Admin & SD (sd@ku.th)
-	db.Create(&models.User{
-		UserID:   uuid.New(),
-		Username: "sd_admin",
-		Email:    "sd@ku.th",
-		Prefix:   "เจ้าหน้าที่",
-		Fname:    "SD",
-		Lname:    "Admin",
-		RefType:  models.RefCampus,
-		RefID:    "1",
-		RoleID:   roleMap["SD_STAFF"],
-	})
+    
+    // 7.2 SD Admin (RefID "10000" for Campus 1)
+    db.Create(&models.User{
+        UserID:   uuid.New(),
+        Username: "sd_admin",
+        Email:    "sd@ku.th",
+        Prefix:   "เจ้าหน้าที่",
+        Fname:    "SD",
+        Lname:    "Admin",
+        RefType:  models.RefCampus,
+        RefID:    "10000",
+        RoleID:   roleMap["SD_STAFF"],
+    })
 
-	// 7.3 Department Head (head@ku.th)
-	db.Create(&models.User{
-		UserID:   uuid.New(),
-		Username: "head_cpe",
-		Email:    "pleng0789@gmail.com",
-		Prefix:   "ผศ.ดร.",
-		Fname:    "Head",
-		Lname:    "CPE",
-		RefType:  models.RefDepartment,
-		RefID:    "101", // Computer Engineering
-		RoleID:   roleMap["DEPARTMENT_HEAD"],
-	})
+    // 7.3 Department Head (RefID "11001" for Comp Eng)
+    db.Create(&models.User{
+        UserID:   uuid.New(),
+        Username: "head_cpe",
+        Email:    "pleng0789@gmail.com",
+        Prefix:   "ผศ.ดร.",
+        Fname:    "Head",
+        Lname:    "CPE",
+        RefType:  models.RefDepartment,
+        RefID:    "11001", 
+        RoleID:   roleMap["DEPARTMENT_HEAD"],
+    })
 
-	db.Create(&models.User{
-		UserID:   uuid.New(),
-		Username: "pleng",
-		Email:    "pacharaprompang1@gmail.com",
-		Prefix:   "ผศ.ดร.",
-		Fname:    "Pachara",
-		Lname:    "Prompang",
-		RefType:  models.RefDepartment,
-		RefID:    "101", // Computer Engineering
-		RoleID:   roleMap["SD_STAFF"],
-	})
+    // Pleng (SD STAFF - 10000)
+    db.Create(&models.User{
+        UserID:   uuid.New(),
+        Username: "pleng_sd",
+        Email:    "pacharaprompang1@gmail.com",
+        Prefix:   "ผศ.ดร.",
+        Fname:    "Pachara",
+        Lname:    "Prompang",
+        RefType:  models.RefCampus,
+        RefID:    "10000",
+        RoleID:   roleMap["SD_STAFF"],
+    })
 
-		db.Create(&models.User{
-		UserID:   uuid.New(),
-		Username: "pleng",
-		Email:    "pleng0071@gmail.com",
-		Prefix:   "",
-		Fname:    "Pleng",
-		Lname:    "Pleng",
-		RefType:  models.RefDepartment,
-		RefID:    "101", // Computer Engineering
-		RoleID:   roleMap["ADMIN"],
-	})
+    // Pleng (ADMIN - 10000)
+    db.Create(&models.User{
+        UserID:   uuid.New(),
+        Username: "pleng_admin",
+        Email:    "pleng0071@gmail.com",
+        RefType:  models.RefCampus,
+        RefID:    "10000",
+        RoleID:   roleMap["ADMIN"],
+    })
 
-	// 8. STAFF USERS (Heads per Dept)
-	for _, dID := range deptIDs {
-		db.Create(&models.User{
-			UserID:   uuid.New(),
-			Username: fmt.Sprintf("head_%d", dID),
-			Email:    fmt.Sprintf("head%d@ku.th", dID),
-			Prefix:   "ผศ.ดร.",
-			Fname:    "หัวหน้าภาค",
-			Lname:    strconv.Itoa(dID),
-			RefType:  models.RefDepartment,
-			RefID:    strconv.Itoa(dID),
-			RoleID:   roleMap["DEPARTMENT_HEAD"],
-		})
-	}
+    // 8. STAFF USERS (Heads per Dept)
+    for i, refID := range deptRefIDs {
+        db.Create(&models.User{
+            UserID:   uuid.New(),
+            Username: fmt.Sprintf("head_%s", refID),
+            Email:    fmt.Sprintf("head%s@ku.th", refID),
+            Prefix:   "ผศ.ดร.",
+            Fname:    "หัวหน้าภาค",
+            Lname:    deptNames[i],
+            RefType:  models.RefDepartment,
+            RefID:    refID,
+            RoleID:   roleMap["DEPARTMENT_HEAD"],
+        })
+    }
 
-	// 9. MASSIVE STUDENTS & REQUESTS
-	firstNames := []string{"สมชาย", "สมหญิง", "ธนา", "รัตนา", "ปกรณ์", "วรัญญา", "ชัยพล", "นภัสสร", "กิตติ", "สิรินธร"}
-	lastNames := []string{"ใจดี", "มุ่งมั่น", "รักเรียน", "แสงทอง", "วิจิตร", "พานิช", "พงษ์ไทย", "คงกระพัน"}
+	// คณบดีคณะวิศวะ (RefID: 11000)
+    db.Create(&models.User{
+        UserID:   uuid.New(),
+        Username: "dean_eng",
+        Email:    "dean.eng@ku.th",
+        Prefix:   "ศ.ดร.",
+        Fname:    "Dean",
+        Lname:    "Engineering",
+        RefType:  models.RefFaculty,
+        RefID:    "11000",
+        RoleID:   roleMap["DEAN"],
+    })
 
-	log.Printf("👨‍🎓 Seeding 200 students and random requests...")
+    // รองคณบดีคณะวิศวะ (RefID: 11000)
+    db.Create(&models.User{
+        UserID:   uuid.New(),
+        Username: "vdean_eng",
+        Email:    "vdean.eng@ku.th",
+        Prefix:   "รศ.ดร.",
+        Fname:    "Vice Dean",
+        Lname:    "Academic",
+        RefType:  models.RefFaculty,
+        RefID:    "11000",
+        RoleID:   roleMap["VICE_DEAN"],
+    })
 
-	// Status pool for random generation - widened to include all stages
-	statusPool := []models.RequestStatus{
-		models.StatusPendingHead, models.StatusPendingViceDean,
-		models.StatusPendingDean, models.StatusPendingSD,
-		models.StatusPendingCommittee, models.StatusPendingPresident,
-		models.StatusNeedsDocs,
-		models.StatusRejectedHead, models.StatusRejectedViceDean,
-		models.StatusRejectedDean, models.StatusRejectedCommittee,
-	}
+    // 9. MASSIVE STUDENTS & REQUESTS
+    firstNames := []string{"สมชาย", "สมหญิง", "ธนา", "รัตนา", "ปกรณ์", "วรัญญา", "ชัยพล", "นภัสสร"}
+    lastNames := []string{"ใจดี", "มุ่งมั่น", "รักเรียน", "แสงทอง", "วิจิตร", "พานิช"}
 
-	for i := 1; i <= 200; i++ {
-		studentID := uuid.New()
-		randomDept := deptIDs[rand.Intn(len(deptIDs))]
+    log.Printf("👨‍🎓 Seeding 200 students with 5-digit RefIDs...")
+    statusPool := []models.RequestStatus{
+        models.StatusPendingHead, models.StatusPendingSD, models.StatusPendingDean, models.StatusNeedsDocs,
+    }
 
-		student := models.User{
-			UserID:      studentID,
-			Username:    fmt.Sprintf("b%d", 66000000+i),
-			Email:       fmt.Sprintf("std%d@ku.th", i),
-			Prefix:      "นาย/นางสาว",
-			Fname:       firstNames[rand.Intn(len(firstNames))],
-			Lname:       lastNames[rand.Intn(len(lastNames))],
-			RefType:     models.RefDepartment,
-			RefID:       strconv.Itoa(randomDept),
-			RoleID:      roleMap["STUDENT"],
-			DateOfBirth: time.Date(2004, 1, 1, 0, 0, 0, 0, time.UTC),
-		}
-		db.Create(&student)
+    for i := 1; i <= 20; i++ {
+        studentID := uuid.New()
+        randomRefID := deptRefIDs[rand.Intn(len(deptRefIDs))]
 
-		// 0 to 3 requests per student
-		numRequests := rand.Intn(4)
-		for j := 0; j < numRequests; j++ {
-			requestID := uuid.New()
-			randomStatus := statusPool[rand.Intn(len(statusPool))]
+        db.Create(&models.User{
+            UserID:      studentID,
+            Username:    fmt.Sprintf("b%d", 66000000+i),
+            Email:       fmt.Sprintf("std%d@ku.th", i),
+            Prefix:      "นาย",
+            Fname:       firstNames[rand.Intn(len(firstNames))],
+            Lname:       lastNames[rand.Intn(len(lastNames))],
+            RefType:     models.RefDepartment,
+            RefID:       randomRefID,
+            RoleID:      roleMap["STUDENT"],
+            DateOfBirth: time.Date(2004, 1, 1, 0, 0, 0, 0, time.UTC),
+        })
 
-			// Date within last 6 months (approx 180 days)
-			hoursAgo := rand.Intn(24 * 180)
-			createdAt := time.Now().Add(-time.Duration(hoursAgo) * time.Hour)
-
-			db.Create(&models.Request{
-				RequestID:    requestID,
-				CampusID:     1,
-				RequestOwner: studentID,
-				AwardID:      awardIDs[rand.Intn(len(awardIDs))],
-				Status:       randomStatus,
-				CreatedAt:    createdAt,
-			})
-
-			db.Create(&models.Attachment{
-				RequestID:    requestID,
-				AttachmentID: uuid.New(),
-				FileType:     "application/pdf",
-				FileURL:      "https://meepos.s3.ap-southeast-1.amazonaws.com/applications/d94c0ea5-117c-487b-b81a-7120b917d752/General-Request.pdf/General-Request.pdf",
-				CreatedAt:    createdAt,
-			})
-		}
-	}
+        // Requests
+        for j := 0; j < rand.Intn(3); j++ {
+            rid := uuid.New()
+            createdAt := time.Now().Add(-time.Duration(rand.Intn(24*180)) * time.Hour)
+            db.Create(&models.Request{
+                RequestID: rid, CampusID: 1, RequestOwner: studentID,
+                AwardID: awardIDs[rand.Intn(len(awardIDs))],
+                Status: statusPool[rand.Intn(len(statusPool))], CreatedAt: createdAt,
+            })
+            db.Create(&models.Attachment{
+                RequestID: rid, AttachmentID: uuid.New(), FileType: "application/pdf",
+                FileURL: "https://meepos.s3.ap-southeast-1.amazonaws.com/samples/General-Request.pdf",
+            })
+        }
+    }
 
 	// Add specific requests for the test user (pachara.pro@ku.th)
 	testUserRequests := 5

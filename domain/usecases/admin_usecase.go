@@ -199,35 +199,46 @@ func (u *AdminUseCase) UpdateFaculty(ctx context.Context, campusID, facultyID in
     return u.facultyRepo.UpdateFaculty(ctx, campusID, facultyID, updates)
 }
 
-func (u *AdminUseCase) CreateDepartment(ctx context.Context, facultyID int, req requests.CreateDepartmentRequest) (responses.DepartmentDetailResponse, error) {
-	existingDepts, err := u.deptRepo.FindDepartmentsByFaculty(ctx, facultyID)
-	if err != nil {
-		return responses.DepartmentDetailResponse{}, err
-	}
+func (u *AdminUseCase) CreateDepartment(ctx context.Context, campusID int, facultyID int, req requests.CreateDepartmentRequest) (responses.DepartmentDetailResponse, error) {
+    
+    existingDepts, err := u.deptRepo.FindDepartmentsByFaculty(ctx, facultyID)
+    if err != nil {
+        return responses.DepartmentDetailResponse{}, err
+    }
 
-	nextID := u.findNextAvailableDepartmentID(existingDepts)
-	if nextID == -1 {
-		return responses.DepartmentDetailResponse{}, fmt.Errorf("ภาควิชาในคณะนี้เต็มแล้ว (01-99)")
-	}
+    nextID := u.findNextAvailableDepartmentID(existingDepts)
+    if nextID == -1 {
+        return responses.DepartmentDetailResponse{}, fmt.Errorf("ภาควิชาในคณะนี้เต็มแล้ว (01-99)")
+    }
 
-	deptModel := models.Department{
-		FacultyID:      facultyID,
-		DepartmentID:   nextID,
-		DepartmentName: req.DepartmentName,
-		IsActive:       true,
-	}
+    faculty, err := u.facultyRepo.FindFacultyByID(ctx, campusID, facultyID)
+    if err != nil {
+        return responses.DepartmentDetailResponse{}, fmt.Errorf("ไม่พบข้อมูลคณะในวิทยาเขตที่ระบุ")
+    }
 
-	created, err := u.deptRepo.CreateDepartment(ctx, deptModel)
-	if err != nil {
-		return responses.DepartmentDetailResponse{}, err
-	}
+    refID := fmt.Sprintf("%d%02d%02d", faculty.CampusID, faculty.FacultyID, nextID)
 
-	return responses.DepartmentDetailResponse{
-		FacultyID:      created.FacultyID,
-		DepartmentID:   created.DepartmentID,
-		DepartmentName: created.DepartmentName,
-		IsActive:       created.IsActive,
-	}, nil
+    deptModel := models.Department{
+        FacultyID:      facultyID,
+        DepartmentID:   nextID,
+        RefID:          refID,
+        DepartmentName: req.DepartmentName,
+        IsActive:       true,
+    }
+
+    created, err := u.deptRepo.CreateDepartment(ctx, deptModel)
+    if err != nil {
+        return responses.DepartmentDetailResponse{}, err
+    }
+
+    return responses.DepartmentDetailResponse{
+        CampusID:       faculty.CampusID, 
+        FacultyID:      created.FacultyID,
+        DepartmentID:   created.DepartmentID,
+        RefID:          created.RefID,
+        DepartmentName: created.DepartmentName,
+        IsActive:       created.IsActive,
+    }, nil
 }
 
 func (u *AdminUseCase) GetAllDepartmentsByFaculty(ctx context.Context, facultyID int) ([]responses.DepartmentDetailResponse, error) {

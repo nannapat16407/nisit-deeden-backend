@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"time"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
@@ -135,43 +134,43 @@ func (u *AuthUseCase) toResponseUser(user *models.User) *responses.UserInfo {
 }
 
 func (u *AuthUseCase) RegisterStudent(ctx context.Context, req requests.RegisterStudentRequest) (*models.User, error) {
-	exists, err := u.userRepo.ExistsByUsernameOrEmail(ctx, req.Username, req.Email)
-	if err != nil {
-		return nil, err
-	}
-	if exists {
-		return nil, errors.New("user with this student id or email already exists")
-	}
+    exists, err := u.userRepo.ExistsByUsernameOrEmail(ctx, req.Username, req.Email)
+    if err != nil {
+        return nil, err
+    }
+    if exists {
+        return nil, errors.New("นิสิตคนนี้หรืออีเมลนี้ถูกใช้งานไปแล้ว")
+    }
 
-	role, err := u.roleRepo.FindByName(ctx, "STUDENT")
-	if err != nil {
-		return nil, errors.New("ไม่พบข้อมูลสิทธิ์การใช้งานสำหรับนิสิต")
-	}
+    role, err := u.roleRepo.FindByName(ctx, "STUDENT")
+    if err != nil {
+        return nil, errors.New("ไม่พบข้อมูลสิทธิ์การใช้งานสำหรับนิสิต")
+    }
 
-	dept, err := u.deptRepo.FindByNameAndFaculty(ctx, req.CampusID, req.FacultyName, req.DepartmentName)
-	if err != nil {
-		return nil, errors.New("ข้อมูลคณะหรือภาควิชาไม่ถูกต้อง")
-	}
+    dept, err := u.deptRepo.FindByNameAndFaculty(ctx, req.CampusID, req.FacultyName, req.DepartmentName)
+    if err != nil {
+        return nil, errors.New("ข้อมูลวิทยาเขต คณะ หรือภาควิชาไม่ถูกต้อง")
+    }
 
-	newUser := &models.User{
-		UserID:       uuid.New(),
-		RefType:      models.RefDepartment,
-		RoleID:       role.RoleID,
-		RefID:        strconv.Itoa(dept.DepartmentID),
-		Username:     req.Username,
-		Prefix:       req.Prefix,
-		Fname:        req.Fname,
-		Lname:        req.Lname,
-		Email:        req.Email,
-		DateOfBirth:  req.DateOfBirth,
-		ProfileURL:   &req.ProfileURL,
-		AuthProvider: "GOOGLE",
-		Password:     "AUTH_VIA_GOOGLE",
-	}
+    newUser := &models.User{
+        UserID:       uuid.New(),
+        RefType:      models.RefDepartment,
+        RoleID:       role.RoleID,
+        RefID:        dept.RefID,
+        Username:     req.Username,
+        Prefix:       req.Prefix,
+        Fname:        req.Fname,
+        Lname:        req.Lname,
+        Email:        req.Email,
+        DateOfBirth:  req.DateOfBirth,
+        ProfileURL:   &req.ProfileURL,
+        AuthProvider: "GOOGLE",
+        Password:     "AUTH_VIA_GOOGLE",
+    }
 
-	if err := u.userRepo.Create(ctx, newUser); err != nil {
-		return nil, err
-	}
+    if err := u.userRepo.Create(ctx, newUser); err != nil {
+        return nil, err
+    }
 
-	return newUser, nil
+    return newUser, nil
 }

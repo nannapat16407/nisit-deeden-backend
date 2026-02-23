@@ -72,6 +72,7 @@ func (Faculty) TableName() string { return "Faculty" }
 type Department struct {
 	FacultyID      int     `gorm:"column:faculty_id;primaryKey"`
 	DepartmentID   int     `gorm:"column:department_id;primaryKey"`
+	RefID          string  `gorm:"column:ref_id;index"`
 	DepartmentName string  `gorm:"column:department_name"`
 	Faculty        Faculty `gorm:"foreignKey:FacultyID;references:FacultyID"`
 	IsActive       bool    `gorm:"column:is_active"`
@@ -81,7 +82,7 @@ func (Department) TableName() string { return "Department" }
 
 type Role struct {
 	RefType  RefType   `gorm:"column:ref_type;primaryKey"`
-	RefID    int       `gorm:"column:ref_id;primaryKey"`
+	RefID    string       `gorm:"column:ref_id;primaryKey"`
 	RoleID   uuid.UUID `gorm:"column:role_id;type:uuid;primaryKey"`
 	RoleName string    `gorm:"column:role_name"`
 }

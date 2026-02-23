@@ -128,21 +128,18 @@ func (h *AdminHandler) PatchFaculty(c *fiber.Ctx) error {
 
 // CreateDepartment: POST /api/admin/faculty/:facultyID/department
 func (h *AdminHandler) CreateDepartment(c *fiber.Ctx) error {
-    facultyID, err := strconv.Atoi(c.Params("facultyID"))
-    if err != nil {
-        return c.Status(400).JSON(fiber.Map{"error": "รหัสคณะไม่ถูกต้อง"})
-    }
+    campusID, _ := strconv.Atoi(c.Params("campusID"))
+    facultyID, _ := strconv.Atoi(c.Params("facultyID"))
 
     var req requests.CreateDepartmentRequest
     if err := c.BodyParser(&req); err != nil {
         return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
     }
 
-    res, err := h.useCase.CreateDepartment(c.UserContext(), facultyID, req)
+    res, err := h.useCase.CreateDepartment(c.UserContext(), campusID, facultyID, req)
     if err != nil {
         return c.Status(500).JSON(fiber.Map{"error": err.Error()})
     }
-
     return c.Status(201).JSON(res)
 }
 
