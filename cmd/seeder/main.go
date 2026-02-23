@@ -51,9 +51,9 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 1. CAMPUSES
 	campuses := []models.Campus{
-		{CampusID: 1, CampusName: "บางเขน"},
-		{CampusID: 2, CampusName: "กำแพงแสน"},
-		{CampusID: 3, CampusName: "ศรีราชา"},
+		{CampusID: 1, CampusName: "บางเขน", IsActive: true},
+		{CampusID: 2, CampusName: "กำแพงแสน", IsActive: true},
+		{CampusID: 3, CampusName: "ศรีราชา", IsActive: true},
 	}
 	db.Create(&campuses)
 

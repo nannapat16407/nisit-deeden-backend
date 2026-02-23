@@ -38,6 +38,7 @@ const (
 type Campus struct {
 	CampusID   int    `gorm:"column:campus_id;primaryKey"`
 	CampusName string `gorm:"column:campus_name;not null"`
+	IsActive   bool   `gorm:"column:is_active"`
 }
 
 func (Campus) TableName() string { return "Campus" }
@@ -63,6 +64,7 @@ type Faculty struct {
 	FacultyID   int    `gorm:"column:faculty_id;primaryKey"`
 	FacultyName string `gorm:"column:faculty_name"`
 	Campus      Campus `gorm:"foreignKey:CampusID;references:CampusID"`
+	IsActive    bool   `gorm:"column:is_active"`
 }
 
 func (Faculty) TableName() string { return "Faculty" }
@@ -72,6 +74,7 @@ type Department struct {
 	DepartmentID   int     `gorm:"column:department_id;primaryKey"`
 	DepartmentName string  `gorm:"column:department_name"`
 	Faculty        Faculty `gorm:"foreignKey:FacultyID;references:FacultyID"`
+	IsActive       bool    `gorm:"column:is_active"`
 }
 
 func (Department) TableName() string { return "Department" }
