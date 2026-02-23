@@ -31,6 +31,7 @@ var RepositorySet = wire.NewSet(
     psql.ProvideAnnouncementRepository,
     psql.ProvideUniversityRepository,
     psql.ProvidePeriodRepository,
+    psql.ProvideCampusRepository,
     wire.Bind(new(repositories.UserRepository), new(*psql.UserRepository)),
     wire.Bind(new(repositories.DepartmentRepository), new(*psql.DepartmentRepository)),
     wire.Bind(new(repositories.DepartmentHeadRepository), new(*psql.DepartmentHeadRepository)),
@@ -41,6 +42,7 @@ var RepositorySet = wire.NewSet(
     wire.Bind(new(repositories.SDRepository), new(*psql.SDRepository)),
     wire.Bind(new(repositories.UniversityRepository), new(*psql.UniversityRepository)),
     wire.Bind(new(repositories.PeriodRepository), new(*psql.PeriodRepository)),
+    wire.Bind(new(repositories.CampusRepository), new(*psql.CampusRepository)),
 )
 
 var ServiceSet = wire.NewSet(
@@ -54,6 +56,7 @@ var ServiceSet = wire.NewSet(
     usecases.ProvideCommitteeUseCase,
     usecases.ProvidePresidentUseCase,
     usecases.ProvideUploadUseCase,
+    usecases.ProvideAdminUseCase,
     s3.ProvideS3Service,
 )
 
@@ -69,4 +72,5 @@ var HandlerSet = wire.NewSet(
     rest.ProvideCommitteeHandler,
     rest.ProvidePresidentHandler,
     rest.ProvideUploadHandler,
+    rest.ProvideAdminHandler,
 )
