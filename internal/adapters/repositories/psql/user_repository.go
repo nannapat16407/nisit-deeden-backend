@@ -36,13 +36,32 @@ func (r *UserRepository) GetAll(ctx context.Context) ([]models.User, error) {
 }
 
 // UPDATE
-func (r *UserRepository) Update(ctx context.Context, user *models.User) error {
-	return r.db.WithContext(ctx).Save(user).Error
+func (r *UserRepository) Update(ctx context.Context, userID uuid.UUID, updates interface{}) error {
+	result := r.db.WithContext(ctx).
+		Model(&models.User{}).
+		Where("user_id = ?", userID).
+		Updates(updates)
+
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 // DELETE
-func (r *UserRepository) Delete(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).Delete(&models.User{}, id).Error
+func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
+    result := r.db.WithContext(ctx).Where("user_id = ?", id).Delete(&models.User{})
+    
+    if result.Error != nil {
+        return result.Error
+    }
+    if result.RowsAffected == 0 {
+        return gorm.ErrRecordNotFound
+    }
+    return nil
 }
 
 func (r *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, error) {
@@ -103,4 +122,28 @@ func (r *UserRepository) GetCampusIDByUserID(ctx context.Context, userID uuid.UU
         return 0, err
     }
     return result.CampusID, nil
+}
+
+func (r *UserRepository) FindAll(ctx context.Context, offset, limit int, refIDFilter string) ([]*models.User, int64, error) {
+    var users []*models.User
+    var total int64
+    
+    query := r.db.WithContext(ctx).Model(&models.User{}).Preload("Role")
+
+    if refIDFilter != "" {
+        query = query.Where("ref_id LIKE ?", refIDFilter+"%")
+    }
+
+    if err := query.Count(&total).Error; err != nil {
+        return nil, 0, err
+    }
+
+    err := query.Offset(offset).Limit(limit).Find(&users).Error
+    return users, total, err
+}
+
+func (r *UserRepository) FindByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
+    var user models.User
+    err := r.db.WithContext(ctx).Preload("Role").First(&user, "user_id = ?", id).Error
+    return &user, err
 }

@@ -99,11 +99,11 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	admin := protected.Group("/admin")
 	{
 		// User Management Routes
-		admin.Post("/users", handler.User.CreateUser)
-		admin.Get("/users", handler.User.GetAllUsers)
-		admin.Get("/users/:id", handler.User.GetUser)
-		admin.Put("/users/:id", handler.User.UpdateUser)
-		admin.Delete("/users/:id", handler.User.DeleteUser)
+		admin.Post("/users", handler.Admin.CreateUser)
+		admin.Get("/users", handler.Admin.GetAllUsers)
+		admin.Get("/users/:userID", handler.Admin.GetUserByID)
+		admin.Patch("/users/:userID", handler.Admin.UpdateUser)
+		admin.Delete("/users/:userID", handler.Admin.DeleteUser)
 		// Campus Routes
 		admin.Post("/campus", handler.Admin.CreateCampus)
 		admin.Get("/campus", handler.Admin.GetAllCampuses)

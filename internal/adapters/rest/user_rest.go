@@ -23,11 +23,12 @@ func (h *UserHandler) CreateUser(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid input"})
 	}
 
-	if err := h.useCase.CreateUser(c.Context(), req); err != nil {
+	userResp, err := h.useCase.CreateUser(c.Context(), req)
+	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
 
-	return c.Status(201).JSON(fiber.Map{"message": "User created successfully"})
+	return c.Status(201).JSON(userResp)
 }
 
 // GET /admin/users
@@ -100,4 +101,18 @@ func (h *UserHandler) DeleteUser(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
 	return c.Status(200).JSON(fiber.Map{"message": "User deleted successfully"})
+}
+
+// DeleteUser: DELETE /api/admin/user/:userID
+func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
+    userID, err := uuid.Parse(c.Params("userID"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "User ID ไม่ถูกต้อง"})
+    }
+
+    if err := h.useCase.DeleteUser(c.UserContext(), userID); err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(204).Send(nil)
 }

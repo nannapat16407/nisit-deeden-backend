@@ -16,14 +16,16 @@ type AdminUseCase struct {
 	facultyRepo repositories.FacultyRepository
 	deptRepo repositories.DepartmentRepository
     roleRepo repositories.RoleRepository
+	userRepo repositories.UserRepository
 }
 
-func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository, roleRepo repositories.RoleRepository) *AdminUseCase {
+func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository, roleRepo repositories.RoleRepository, userRepo repositories.UserRepository) *AdminUseCase {
 	return &AdminUseCase{
 		campusRepo:  campusRepo,
 		facultyRepo: facultyRepo,
 		deptRepo:    deptRepo,
         roleRepo:    roleRepo,
+		userRepo:    userRepo,
 	}
 }
 
@@ -399,4 +401,125 @@ func (u *AdminUseCase) validateRefIDConsistency(refType models.RefType, refID st
 		}
 	}
 	return nil
+}
+
+func (u *AdminUseCase) CreateUser(ctx context.Context, req requests.CreateUserRequest) (responses.UserResponse, error) {
+	exists, err := u.userRepo.ExistsByUsernameOrEmail(ctx, req.Username, req.Email)
+	if err != nil {
+		return responses.UserResponse{}, err
+	}
+	if exists {
+		return responses.UserResponse{}, fmt.Errorf("ชื่อผู้ใช้งานหรืออีเมลนี้ถูกใช้งานแล้ว")
+	}
+
+	if err := u.validateRefIDConsistency(req.RefType, req.RefID); err != nil {
+		return responses.UserResponse{}, err
+	}
+
+	newUser := &models.User{
+		UserID:       uuid.New(),
+		RefType:      req.RefType,
+		RoleID:       req.RoleID,
+		RefID:        req.RefID,
+		Username:     req.Username,
+		Prefix:       req.Prefix,
+		Fname:        req.Fname,
+		Lname:        req.Lname,
+		Email:        req.Email,
+		DateOfBirth:  req.DateOfBirth,
+		ProfileURL:   req.ProfileURL,
+		AuthProvider: "GOOGLE",
+		Password:     "AUTH_VIA_GOOGLE",
+	}
+
+	if err := u.userRepo.Create(ctx, newUser); err != nil {
+		return responses.UserResponse{}, err
+	}
+
+	return responses.UserResponse{
+		UserID:      newUser.UserID,
+		Username:    newUser.Username,
+		Fname:       newUser.Fname,
+		Lname:       newUser.Lname,
+		Email:       newUser.Email,
+		RefType:     newUser.RefType,
+		RefID:       newUser.RefID,
+	}, nil
+}
+
+func (u *AdminUseCase) UpdateUser(ctx context.Context, userID uuid.UUID, req requests.UpdateUserRequest) error {
+	existingUser, err := u.userRepo.GetUserByID(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("ไม่พบข้อมูลผู้ใช้งาน")
+	}
+
+	newRefType := existingUser.RefType
+	if req.RefType != nil {
+		newRefType = *req.RefType
+	}
+
+	if req.RefID != nil {
+		if err := u.validateRefIDConsistency(newRefType, *req.RefID); err != nil {
+			return err
+		}
+	}
+
+	return u.userRepo.Update(ctx, userID, req)
+}
+
+func (u *AdminUseCase) GetAllUsers(ctx context.Context, page, limit int, refID string) ([]responses.UserResponse, int64, error) {
+    offset := (page - 1) * limit
+    
+    users, total, err := u.userRepo.FindAll(ctx, offset, limit, refID)
+    if err != nil {
+        return nil, 0, err
+    }
+
+    var res []responses.UserResponse
+    for _, user := range users {
+        res = append(res, responses.UserResponse{
+            UserID:      user.UserID,
+            Username:    user.Username,
+            Email:       user.Email,
+            Prefix:      user.Prefix,
+            Fname:       user.Fname,
+            Lname:       user.Lname,
+            RefType:     user.RefType,
+            RefID:       user.RefID,
+            RoleName:    user.Role.RoleName,
+            DateOfBirth: user.DateOfBirth,
+            ProfileURL:  user.ProfileURL,
+        })
+    }
+    return res, total, nil
+}
+
+func (u *AdminUseCase) GetUserByID(ctx context.Context, userID uuid.UUID) (responses.UserResponse, error) {
+    user, err := u.userRepo.FindByID(ctx, userID)
+    if err != nil {
+        return responses.UserResponse{}, fmt.Errorf("ไม่พบข้อมูลผู้ใช้งาน: %w", err)
+    }
+
+    return responses.UserResponse{
+        UserID:      user.UserID,
+        Username:    user.Username,
+        Email:       user.Email,
+        Prefix:      user.Prefix,
+        Fname:       user.Fname,
+        Lname:       user.Lname,
+        RefType:     user.RefType,
+        RefID:       user.RefID,
+        RoleName:    user.Role.RoleName,
+        DateOfBirth: user.DateOfBirth,
+        ProfileURL:  user.ProfileURL,
+    }, nil
+}
+
+func (u *AdminUseCase) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+    _, err := u.userRepo.FindByID(ctx, userID)
+    if err != nil {
+        return fmt.Errorf("ไม่พบผู้ใช้งานที่ต้องการลบ")
+    }
+
+    return u.userRepo.Delete(ctx, userID)
 }

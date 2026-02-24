@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
@@ -261,4 +262,76 @@ func (h *AdminHandler) DeleteRole(c *fiber.Ctx) error {
 	}
 
 	return c.Status(204).Send(nil)
+}
+
+// CreateUser: POST /api/admin/user
+func (h *AdminHandler) CreateUser(c *fiber.Ctx) error {
+	var req requests.CreateUserRequest
+
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{
+			"error": "รูปแบบข้อมูลไม่ถูกต้อง",
+			"details": err.Error(),
+		})
+	}
+
+	res, err := h.useCase.CreateUser(c.UserContext(), req)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.Status(201).JSON(res)
+}
+
+// UpdateUser: PATCH /api/admin/user/:userID
+func (h *AdminHandler) UpdateUser(c *fiber.Ctx) error {
+	userID, err := uuid.Parse(c.Params("userID"))
+	if err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "User ID ไม่ถูกต้อง"})
+	}
+
+	var req requests.UpdateUserRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+	}
+
+	if err := h.useCase.UpdateUser(c.UserContext(), userID, req); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"message": "อัปเดตข้อมูลผู้ใช้งานสำเร็จ"})
+}
+
+// GetAllUsers: GET /api/admin/users?page=1&limit=10&ref_id=110
+func (h *AdminHandler) GetAllUsers(c *fiber.Ctx) error {
+    page, _ := strconv.Atoi(c.Query("page", "1"))
+    limit, _ := strconv.Atoi(c.Query("limit", "10"))
+    refID := c.Query("ref_id", "")
+
+    res, total, err := h.useCase.GetAllUsers(c.UserContext(), page, limit, refID)
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.JSON(fiber.Map{
+        "data":       res,
+        "total":      total,
+        "page":       page,
+        "last_page":  math.Ceil(float64(total) / float64(limit)),
+    })
+}
+
+// GetUserByID: GET /api/admin/user/:userID
+func (h *AdminHandler) GetUserByID(c *fiber.Ctx) error {
+    userID, err := uuid.Parse(c.Params("userID"))
+    if err != nil {
+        return c.Status(400).JSON(fiber.Map{"error": "ID ไม่ถูกต้อง"})
+    }
+
+    user, err := h.useCase.GetUserByID(c.UserContext(), userID)
+    if err != nil {
+        return c.Status(404).JSON(fiber.Map{"error": "ไม่พบผู้ใช้งาน"})
+    }
+
+    return c.JSON(user)
 }

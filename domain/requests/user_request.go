@@ -2,21 +2,22 @@ package requests
 
 import (
 	"time"
+
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
 )
 
 type CreateUserRequest struct {
-	Username    string    `json:"username" validate:"required"`
-	Password    string    `json:"password" validate:"required,min=8"`
-	Prefix      string    `json:"prefix" validate:"required"`
-	Fname       string    `json:"fname" validate:"required"`
-	Lname       string    `json:"lname" validate:"required"`
-	Email       string    `json:"email" validate:"required,email"`
-	DateOfBirth time.Time `json:"date_of_birth" validate:"required"`
-	RefType     string    `json:"ref_type" validate:"required,oneof=CAMPUS FACULTY DEPARTMENT"`
-	RefID       string    `json:"ref_id" validate:"required"`
-	RoleID      uuid.UUID `json:"role_id" validate:"required"`
-	ProfileURL  string    `json:"profile_url"`
+	Username    string         `json:"username" validate:"required"`
+	Email       string         `json:"email" validate:"required,email"`
+	Prefix      string         `json:"prefix" validate:"required"`
+	Fname       string         `json:"fname" validate:"required"`
+	Lname       string         `json:"lname" validate:"required"`
+	RefType     models.RefType `json:"ref_type" validate:"required"`
+	RefID       string         `json:"ref_id" validate:"required,len=5"`
+	RoleID      uuid.UUID      `json:"role_id" validate:"required"`
+	DateOfBirth time.Time      `json:"date_of_birth" validate:"required"`
+	ProfileURL  *string        `json:"profile_url"`
 }
 
 type AdminUpdateUserRequest struct {
@@ -38,4 +39,17 @@ type OauthGoogleRequest struct {
 	RefreshToken string   `json:"refresh_token"`
 	Scopes       []string `json:"scopes"`
 	Expiry       int64    `json:"expiry"`
+}
+
+type UpdateUserRequest struct {
+	Username    *string         `json:"username"`
+	Email       *string         `json:"email"`
+	Prefix      *string         `json:"prefix"`
+	Fname       *string         `json:"fname"`
+	Lname       *string         `json:"lname"`
+	RefType     *models.RefType `json:"ref_type"`
+	RefID       *string         `json:"ref_id" validate:"omitempty,len=5"`
+	RoleID      *uuid.UUID      `json:"role_id"`
+	DateOfBirth *time.Time      `json:"date_of_birth"`
+	ProfileURL  *string         `json:"profile_url"`
 }
