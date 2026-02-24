@@ -56,7 +56,7 @@ func InitializeHandler() (*rest.Handler, error) {
 	uploadHandler := rest.ProvideUploadHandler(uploadUseCase)
 	campusRepository := psql.ProvideCampusRepository(gormDB)
 	facultyRepository := psql.ProvideFacultyRepository(gormDB)
-	adminUseCase := usecases.ProvideAdminUseCase(campusRepository, facultyRepository, departmentRepository)
+	adminUseCase := usecases.ProvideAdminUseCase(campusRepository, facultyRepository, departmentRepository, roleRepository)
 	adminHandler := rest.ProvideAdminHandler(adminUseCase)
 	handler := rest.ProvideHandler(userHandler, authHandler, sdHandler, studentHandler, departmentHeadHandler, requestHandler, universityHandler, committeeHandler, presidentHandler, uploadHandler, adminHandler)
 	return handler, nil

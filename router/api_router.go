@@ -119,6 +119,12 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		admin.Get("/faculty/:facultyID/departments", handler.Admin.GetAllDepartmentsByFaculty)
 		admin.Get("/faculty/:facultyID/departments/:deptID", handler.Admin.GetDepartmentByID)
 		admin.Patch("/faculty/:facultyID/departments/:deptID", handler.Admin.PatchDepartment)
+		// Role Routes
+		admin.Post("/role", handler.Admin.CreateRole)
+		admin.Get("/role/:refType/:refID/:roleID", handler.Admin.GetRoleByID)
+		admin.Get("/roles", handler.Admin.GetAllRoles)
+		admin.Patch("/role/:refType/:refID/:roleID", handler.Admin.UpdateRole)
+		admin.Delete("/role/:refType/:refID/:roleID", handler.Admin.DeleteRole)
 	}
 
 	// Vice Dean Routes

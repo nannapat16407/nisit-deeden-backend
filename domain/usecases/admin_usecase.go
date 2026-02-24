@@ -8,19 +8,22 @@ import (
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
+	"github.com/google/uuid"
 )
 
 type AdminUseCase struct {
 	campusRepo repositories.CampusRepository
 	facultyRepo repositories.FacultyRepository
 	deptRepo repositories.DepartmentRepository
+    roleRepo repositories.RoleRepository
 }
 
-func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository) *AdminUseCase {
+func ProvideAdminUseCase(campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository, roleRepo repositories.RoleRepository) *AdminUseCase {
 	return &AdminUseCase{
 		campusRepo:  campusRepo,
 		facultyRepo: facultyRepo,
 		deptRepo:    deptRepo,
+        roleRepo:    roleRepo,
 	}
 }
 
@@ -305,4 +308,95 @@ func (u *AdminUseCase) findNextAvailableDepartmentID(existing []models.Departmen
 		}
 	}
 	return -1
+}
+
+func (u *AdminUseCase) CreateRole(ctx context.Context, req requests.CreateRoleRequest) (responses.RoleResponse, error) {
+	if err := u.validateRefIDConsistency(req.RefType, req.RefID); err != nil {
+		return responses.RoleResponse{}, err
+	}
+
+	roleModel := &models.Role{
+		RoleID:   uuid.New(),
+		RoleName: req.RoleName,
+		RefType:  req.RefType,
+		RefID:    req.RefID,
+	}
+
+	if err := u.roleRepo.Create(ctx, roleModel); err != nil {
+		return responses.RoleResponse{}, err
+	}
+
+	return responses.RoleResponse{
+		RoleID:   roleModel.RoleID,
+		RoleName: roleModel.RoleName,
+		RefType:  roleModel.RefType,
+		RefID:    roleModel.RefID,
+	}, nil
+}
+
+func (u *AdminUseCase) GetAllRoles(ctx context.Context) ([]responses.RoleResponse, error) {
+	roles, err := u.roleRepo.FindAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var res []responses.RoleResponse
+	for _, r := range roles {
+		res = append(res, responses.RoleResponse{
+			RoleID:   r.RoleID,
+			RoleName: r.RoleName,
+			RefType:  r.RefType,
+			RefID:    r.RefID,
+		})
+	}
+	return res, nil
+}
+
+func (u *AdminUseCase) GetRoleByID(ctx context.Context, refType models.RefType, refID string, roleID uuid.UUID) (*responses.RoleResponse, error) {
+	r, err := u.roleRepo.FindByID(ctx, refType, refID, roleID)
+	if err != nil {
+		return nil, fmt.Errorf("ไม่พบข้อมูลสิทธิ์ที่ระบุ")
+	}
+
+	return &responses.RoleResponse{
+		RoleID:   r.RoleID,
+		RoleName: r.RoleName,
+		RefType:  r.RefType,
+		RefID:    r.RefID,
+	}, nil
+}
+
+func (u *AdminUseCase) UpdateRole(ctx context.Context, refType models.RefType, refID string, roleID uuid.UUID, req requests.UpdateRoleRequest) error {
+	role, err := u.roleRepo.FindByID(ctx, refType, refID, roleID)
+	if err != nil {
+		return err
+	}
+
+	if req.RoleName != nil {
+		role.RoleName = *req.RoleName
+	}
+
+	return u.roleRepo.Update(ctx, refType, refID, roleID, role)
+}
+
+func (u *AdminUseCase) DeleteRole(ctx context.Context, refType models.RefType, refID string, roleID uuid.UUID) error {
+	return u.roleRepo.Delete(ctx, refType, refID, roleID)
+}
+
+func (u *AdminUseCase) validateRefIDConsistency(refType models.RefType, refID string) error {
+	if len(refID) != 5 {
+		return fmt.Errorf("รหัสอ้างอิง (RefID) ต้องมีความยาว 5 หลัก")
+	}
+
+	switch refType {
+	case models.RefCampus:
+		if refID[1:] != "0000" {
+			return fmt.Errorf("รหัสระดับวิทยาเขตต้องลงท้ายด้วย 0000 (เช่น 10000)")
+		}
+	case models.RefFaculty:
+		if refID[3:] != "00" {
+			return fmt.Errorf("รหัสระดับคณะต้องลงท้ายด้วย 00 (เช่น 11000)")
+		}
+	}
+	return nil
 }

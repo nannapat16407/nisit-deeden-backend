@@ -3,9 +3,11 @@ package rest
 import (
 	"strconv"
 
+	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 )
 
 type AdminHandler struct {
@@ -184,4 +186,79 @@ func (h *AdminHandler) PatchDepartment(c *fiber.Ctx) error {
     }
 
     return c.JSON(fiber.Map{"message": "อัปเดตข้อมูลภาควิชาสำเร็จ"})
+}
+
+// CreateRole: POST /api/admin/role
+func (h *AdminHandler) CreateRole(c *fiber.Ctx) error {
+	var req requests.CreateRoleRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+	}
+
+	res, err := h.useCase.CreateRole(c.UserContext(), req)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.Status(201).JSON(res)
+}
+
+// GetAllRoles: GET /api/admin/roles
+func (h *AdminHandler) GetAllRoles(c *fiber.Ctx) error {
+	res, err := h.useCase.GetAllRoles(c.UserContext())
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(res)
+}
+
+// GetRoleByID: GET /api/admin/role/:refType/:refID/:roleID
+func (h *AdminHandler) GetRoleByID(c *fiber.Ctx) error {
+	refType := models.RefType(c.Params("refType"))
+	refID := c.Params("refID")
+	roleID, err := uuid.Parse(c.Params("roleID"))
+	if err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Role ID ไม่ถูกต้อง"})
+	}
+
+	res, err := h.useCase.GetRoleByID(c.UserContext(), refType, refID, roleID)
+	if err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(res)
+}
+
+// UpdateRole: PATCH /api/admin/role/:refType/:refID/:roleID
+func (h *AdminHandler) UpdateRole(c *fiber.Ctx) error {
+	refType := models.RefType(c.Params("refType"))
+	refID := c.Params("refID")
+	roleID, _ := uuid.Parse(c.Params("roleID"))
+
+	var req requests.UpdateRoleRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "ข้อมูลไม่ถูกต้อง"})
+	}
+
+	err := h.useCase.UpdateRole(c.UserContext(), refType, refID, roleID, req)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"message": "อัปเดตสิทธิ์สำเร็จ"})
+}
+
+// DeleteRole: DELETE /api/admin/role/:refType/:refID/:roleID
+func (h *AdminHandler) DeleteRole(c *fiber.Ctx) error {
+	refType := models.RefType(c.Params("refType"))
+	refID := c.Params("refID")
+	roleID, _ := uuid.Parse(c.Params("roleID"))
+
+	err := h.useCase.DeleteRole(c.UserContext(), refType, refID, roleID)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.Status(204).Send(nil)
 }

@@ -7,10 +7,10 @@ import (
 )
 
 type RoleRepository interface {
-    FindByID(ctx context.Context, id uuid.UUID) (*models.Role, error) 
+    FindByID(ctx context.Context, refType models.RefType, refID string, roleID uuid.UUID) (*models.Role, error)
     FindByName(ctx context.Context, name string) (*models.Role, error)
     FindAll(ctx context.Context) ([]*models.Role, error)
     Create(ctx context.Context, role *models.Role) error
-    Update(ctx context.Context, id uuid.UUID, role *models.Role) error 
-    Delete(ctx context.Context, id uuid.UUID) error 
+    Update(ctx context.Context, refType models.RefType, refID string, roleID uuid.UUID, role *models.Role) error
+    Delete(ctx context.Context, refType models.RefType, refID string, roleID uuid.UUID) error
 }
