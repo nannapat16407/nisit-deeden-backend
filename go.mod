@@ -13,7 +13,6 @@ require (
 	github.com/google/wire v0.7.0
 	github.com/iancoleman/strcase v0.3.0
 	github.com/spf13/viper v1.21.0
-	golang.org/x/crypto v0.31.0
 	golang.org/x/oauth2 v0.34.0
 	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.1
