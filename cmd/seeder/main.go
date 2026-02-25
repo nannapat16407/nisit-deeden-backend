@@ -140,6 +140,7 @@ func runMassiveSeed(db *gorm.DB) {
             IsActive:    true,
             Description: "รายละเอียดทุน " + name,
             PeriodID:    periodID,
+            TemplateFileURL: "https://meepos.s3.ap-southeast-1.amazonaws.com/awards/templates/General-Request.pdf",
         })
         awardIDs = append(awardIDs, id)
     }
