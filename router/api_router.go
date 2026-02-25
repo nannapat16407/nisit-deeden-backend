@@ -87,6 +87,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Patch("/requests/:id/review", handler.SD.ReviewApplication)
 		sd.Put("/requests/:id/award-type", handler.SD.UpdateAwardType)
 	}
+	
 
 	// Department Head Routes
 	deptHead := protected.Group("/department-head")
