@@ -119,11 +119,9 @@ func (r *StudentRepository) GetStudentCampusID(ctx context.Context, deptID int) 
 func (r *StudentRepository) GetDepartmentByRefID(ctx context.Context, refID string) (*models.Department, error) {
     var dept models.Department
     
-    deptID, _ := strconv.Atoi(refID)
-
     err := r.db.WithContext(ctx).
         Preload("Faculty").
-        Where("department_id = ?", deptID).
+        Where("ref_id = ?", refID). 
         First(&dept).Error
 
     return &dept, err
