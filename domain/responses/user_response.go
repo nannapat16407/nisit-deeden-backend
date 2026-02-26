@@ -35,6 +35,7 @@ type UserResponse struct {
 }
 
 type UserProfileResponse struct {
+	UserID         uuid.UUID       `json:"user_id"`
 	Prefix         string  `json:"prefix"`
 	Username       string  `json:"username"`
 	Fname          string  `json:"fname"`

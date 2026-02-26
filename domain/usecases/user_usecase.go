@@ -87,6 +87,7 @@ func (u *UserUseCase) GetUserProfile(ctx context.Context, userID uuid.UUID) (*re
     }
 
     res := &responses.UserProfileResponse{
+		UserID:   user.UserID,
         Prefix:   user.Prefix,
         Username: user.Username,
         Fname:    user.Fname,
