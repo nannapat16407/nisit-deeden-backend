@@ -26,7 +26,7 @@ var setupFullSchema = &Migration{
                     CREATE TYPE public.requset_status AS ENUM (
                         'PENDING_HEAD', 'PENDING_VICEDEAN', 'PENDING_DEAN', 'PENDING_SD', 
                         'PENDING_COMMITTEE', 'PENDING_PRESIDENT', 'NEEDS_DOCS', 
-                        'REJECTED_BY_HEAD', 'REJECTED_BY_VICEDEAN', 'REJECTED_BY_DEAN', 'REJECTED_BY_COMMITTEE'
+                        'REJECTED_BY_HEAD', 'REJECTED_BY_VICEDEAN', 'REJECTED_BY_DEAN', 'REJECTED_BY_COMMITTEE', 'COMPLETED'
                     );
                 END IF;
             END $$;
