@@ -13,6 +13,7 @@ type AuthResponse struct {
 
 // UserInfo represents user information in responses
 type UserInfo struct {
+	Username string `json:"username"`
 	ID        string    `json:"id"`
 	Email     string    `json:"email"`
 	FirstName string    `json:"first_name"`
@@ -22,6 +23,7 @@ type UserInfo struct {
 	IsOAuth   bool      `json:"is_oauth"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	Prefix string `json:"prefix"`
 }
 
 // MeResponse represents the /me endpoint response
