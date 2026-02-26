@@ -2,6 +2,8 @@ package psql
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
@@ -107,21 +109,26 @@ func (r *UserRepository) ExistsByUsernameOrEmail(ctx context.Context, username, 
 }
 
 func (r *UserRepository) GetCampusIDByUserID(ctx context.Context, userID uuid.UUID) (int, error) {
-    var result struct {
-        CampusID int
-    }
+    var refID string
 
     err := r.db.WithContext(ctx).Table("\"User\"").
-        Select("\"Faculty\".campus_id").
-        Joins("JOIN \"Department\" ON \"Department\".department_id = CAST(\"User\".ref_id AS BIGINT)").
-        Joins("JOIN \"Faculty\" ON \"Faculty\".faculty_id = \"Department\".faculty_id").
-        Where("\"User\".user_id = ?", userID).
-        Scan(&result).Error
+        Select("ref_id").
+        Where("user_id = ?", userID).
+        Scan(&refID).Error
 
     if err != nil {
         return 0, err
     }
-    return result.CampusID, nil
+
+    if len(refID) > 0 {
+        campusID, err := strconv.Atoi(string(refID[0])) 
+        if err != nil {
+            return 0, fmt.Errorf("รูปแบบรหัสอ้างอิงไม่ถูกต้อง: %s", refID)
+        }
+        return campusID, nil
+    }
+
+    return 0, fmt.Errorf("ไม่พบรหัสอ้างอิงสำหรับผู้ใช้งานรายนี้")
 }
 
 func (r *UserRepository) FindAll(ctx context.Context, offset, limit int, refIDFilter string) ([]*models.User, int64, error) {
