@@ -3,6 +3,7 @@ package usecases
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
@@ -13,10 +14,13 @@ import (
 
 type UserUseCase struct {
 	repo *psql.UserRepository
+	campusRepo *psql.CampusRepository
+	facultyRepo *psql.FacultyRepository
+	deptRepo *psql.DepartmentRepository
 }
 
-func ProvideUserUseCase(repo *psql.UserRepository) *UserUseCase {
-	return &UserUseCase{repo: repo}
+func ProvideUserUseCase(repo *psql.UserRepository, campusRepo *psql.CampusRepository, facultyRepo *psql.FacultyRepository, deptRepo *psql.DepartmentRepository) *UserUseCase {
+	return &UserUseCase{repo: repo, campusRepo: campusRepo, facultyRepo: facultyRepo, deptRepo: deptRepo}
 }
 
 // CreateUser
@@ -74,4 +78,47 @@ func (u *UserUseCase) UpdateUser(ctx context.Context, user *models.User) error {
 
 func (u *UserUseCase) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	return u.repo.DeleteUser(ctx, id)
+}
+
+func (u *UserUseCase) GetUserProfile(ctx context.Context, userID uuid.UUID) (*responses.UserProfileResponse, error) {
+    user, err := u.repo.FindByID(ctx, userID)
+    if err != nil {
+        return nil, err
+    }
+
+    res := &responses.UserProfileResponse{
+		UserID:   user.UserID,
+        Prefix:   user.Prefix,
+        Username: user.Username,
+        Fname:    user.Fname,
+        Lname:    user.Lname,
+        Email:    user.Email,
+    }
+
+    if len(user.RefID) == 5 {
+        campusID, _ := strconv.Atoi(string(user.RefID[0]))
+        facultyID, _ := strconv.Atoi(user.RefID[1:3])
+        deptID, _ := strconv.Atoi(user.RefID[3:5])
+
+        campus, _ := u.campusRepo.FindCampusByID(ctx, campusID)
+        if campus != nil {
+            res.CampusName = campus.CampusName
+        }
+
+        if user.RefType == models.RefFaculty || user.RefType == models.RefDepartment {
+            faculty, err := u.facultyRepo.FindFacultyByID(ctx, campusID, facultyID)
+            if err == nil {
+                res.FacultyName = &faculty.FacultyName
+            }
+        }
+
+        if user.RefType == models.RefDepartment {
+            dept, err := u.deptRepo.FindDepartmentByID(ctx, facultyID, deptID)
+            if err == nil {
+                res.DepartmentName = &dept.DepartmentName
+            }
+        }
+    }
+
+    return res, nil
 }

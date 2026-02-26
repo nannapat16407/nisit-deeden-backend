@@ -33,3 +33,15 @@ type UserResponse struct {
     DateOfBirth time.Time       `json:"date_of_birth"`
     ProfileURL  *string         `json:"profile_url"`
 }
+
+type UserProfileResponse struct {
+	UserID         uuid.UUID       `json:"user_id"`
+	Prefix         string  `json:"prefix"`
+	Username       string  `json:"username"`
+	Fname          string  `json:"fname"`
+	Lname          string  `json:"lname"`
+	Email          string  `json:"email"`
+	CampusName     string  `json:"campus_name"`
+	FacultyName    *string `json:"faculty_name"`
+	DepartmentName *string `json:"department_name"`
+}

@@ -116,3 +116,36 @@ func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
 
     return c.Status(204).Send(nil)
 }
+
+// GET /users/profile
+func (h *UserHandler) GetUserProfile(c *fiber.Ctx) error {
+	userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": err.Error()})
+    }
+	profile, err := h.useCase.GetUserProfile(c.Context(), userID)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(profile)
+}
+
+func (h *UserHandler) getUserID(c *fiber.Ctx) (uuid.UUID, error) {
+	val := c.Locals("user_id")
+	if val == nil {
+		return uuid.Nil, fiber.NewError(fiber.StatusUnauthorized, "User context not found")
+	}
+
+	switch v := val.(type) {
+	case string:
+		id, err := uuid.Parse(v)
+		if err != nil {
+			return uuid.Nil, fiber.NewError(fiber.StatusBadRequest, "Invalid User ID format")
+		}
+		return id, nil
+	case uuid.UUID:
+		return v, nil
+	default:
+		return uuid.Nil, fiber.NewError(fiber.StatusInternalServerError, "Invalid User ID type")
+	}
+}
