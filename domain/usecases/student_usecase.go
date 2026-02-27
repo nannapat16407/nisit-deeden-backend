@@ -71,7 +71,7 @@ func (u *StudentUseCase) SubmitApplication(
     if err != nil { return nil, errors.New("ไม่พบข้อมูลทุน") }
 
     var requirements []requests.AwardRequirement
-    if err := json.Unmarshal([]byte(award.Requirements), &requirements); err != nil {
+    if err := json.Unmarshal([]byte(award.RequirementJSON), &requirements); err != nil {
         return nil, fmt.Errorf("award configuration error: %v", err)
     }
 
