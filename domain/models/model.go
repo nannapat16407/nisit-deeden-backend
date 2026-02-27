@@ -131,7 +131,7 @@ type Request struct {
 	RequestOwner uuid.UUID     `gorm:"column:request_owner;type:uuid"`
 	CreatedAt    time.Time     `gorm:"column:created_at"`
 	AwardID      uuid.UUID     `gorm:"column:award_id;type:uuid"`
-	Status       RequestStatus `gorm:"column:status;type:requset_status" json:"status"`
+	Status       RequestStatus `gorm:"column:status;type:request_status" json:"status"`
 	Owner        User          `gorm:"foreignKey:RequestOwner;references:UserID"`
 	Award        Award         `gorm:"foreignKey:AwardID;references:AwardID"`
 	Attachments  []Attachment  `gorm:"foreignKey:RequestID;references:RequestID"`
@@ -155,7 +155,7 @@ type ApproveLog struct {
 	ApproveID  uuid.UUID     `gorm:"column:approve_id;type:uuid;primaryKey"`
 	ApproverID uuid.UUID     `gorm:"column:approver_id;type:uuid"`
 	RequestID  uuid.UUID     `gorm:"column:request_id;type:uuid"`
-	Status     RequestStatus `gorm:"column:status;type:requset_status" json:"status"`
+	Status     RequestStatus `gorm:"column:status;type:request_status" json:"status"`
 	Comment    string        `gorm:"column:comment" json:"comment"`
 	Time       time.Time     `gorm:"column:time"`
 	Request    Request       `gorm:"foreignKey:RequestID;references:RequestID"`

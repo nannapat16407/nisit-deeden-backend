@@ -57,5 +57,12 @@ type RequestDetailResponseByID struct {
 	Semester     int                  `json:"semester"`
 	Status       string               `json:"status"`
 	CreatedAt    string               `json:"created_at"`
+    Prefix         string               `json:"prefix"`
+    Fname          string               `json:"fname"`
+    Lname          string               `json:"lname"`
+    Email          string               `json:"email"`
+    CampusName     string               `json:"campus_name"`
+    FacultyName    *string              `json:"faculty_name"`
+    DepartmentName *string              `json:"department_name"`
 	Attachments  []AttachmentResponse `json:"attachments"`
 }

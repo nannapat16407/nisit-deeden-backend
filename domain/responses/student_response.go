@@ -12,6 +12,7 @@ type SubmitApplicationResponse struct {
 type AttachmentResponse struct {
 	AttachmentID string `json:"attachment_id"`
 	FileURL      string `json:"file_url"`
+	Label        string `json:"label"`
 }
 
 type StudentProfileResponse struct {

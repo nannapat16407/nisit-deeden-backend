@@ -22,10 +22,13 @@ type RequestUseCase struct {
     repo     repositories.RequestRepository
     userRepo repositories.UserRepository
     s3       s3.S3Service
+	campusRepo repositories.CampusRepository
+	facultyRepo repositories.FacultyRepository
+	deptRepo repositories.DepartmentRepository
 }
 
-func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo repositories.UserRepository, s3 s3.S3Service) *RequestUseCase {
-	return &RequestUseCase{repo: repo, userRepo: userRepo, s3: s3}
+func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo repositories.UserRepository, s3 s3.S3Service, campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository) *RequestUseCase {
+	return &RequestUseCase{repo: repo, userRepo: userRepo, s3: s3, campusRepo: campusRepo, facultyRepo: facultyRepo, deptRepo: deptRepo}
 }
 
 func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.ReviewRequest) error {
@@ -138,10 +141,33 @@ func (u *RequestUseCase) GetRequestDetails(ctx context.Context, requestID uuid.U
 }
 
 func (u *RequestUseCase) GetRequestDetail(ctx context.Context, reqID uuid.UUID) (*responses.RequestDetailResponseByID, error) {
-	req, err := u.repo.FindRequestByID(ctx, reqID)
-	if err != nil {
-		return nil, errors.New("ไม่พบคำร้องที่ระบุ")
-	}
+    req, err := u.repo.FindRequestByID(ctx, reqID)
+    if err != nil {
+        return nil, errors.New("ไม่พบคำร้องที่ระบุ")
+    }
 
-	return utils.MapToRequestDetailResponseByID(req), nil
+    var campusName string
+    var facultyName, deptName *string
+
+    owner := req.Owner
+    if len(owner.RefID) == 5 {
+        cID, _ := strconv.Atoi(string(owner.RefID[0]))
+        fID, _ := strconv.Atoi(owner.RefID[1:3])
+        dID, _ := strconv.Atoi(owner.RefID[3:5])
+
+        campus, _ := u.campusRepo.FindCampusByID(ctx, cID)
+        if campus != nil { campusName = campus.CampusName }
+
+        if owner.RefType == models.RefFaculty || owner.RefType == models.RefDepartment {
+            faculty, err := u.facultyRepo.FindFacultyByID(ctx, cID, fID)
+            if err == nil { facultyName = &faculty.FacultyName }
+        }
+
+        if owner.RefType == models.RefDepartment {
+            dept, err := u.deptRepo.FindDepartmentByID(ctx, fID, dID)
+            if err == nil { deptName = &dept.DepartmentName }
+        }
+    }
+
+    return utils.MapToRequestDetailResponseByID(req, campusName, facultyName, deptName), nil
 }
