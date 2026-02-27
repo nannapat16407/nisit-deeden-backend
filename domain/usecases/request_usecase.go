@@ -103,9 +103,8 @@ func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID 
         return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์ในระดับคณะ")
     }
     
-    facultyID, _ := strconv.Atoi(user.RefID)
-    
-    requests, err := u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingViceDean)
+    facultyPrefix := user.RefID[0:3]
+    requests, err := u.repo.GetByRefIDPrefix(ctx, facultyPrefix, models.StatusPendingViceDean)
     if err != nil {
         return nil, err
     }
@@ -119,9 +118,8 @@ func (u *RequestUseCase) GetRequestsForDean(ctx context.Context, deanID uuid.UUI
         return nil, errors.New("ผู้ใช้งานไม่มีสิทธิ์เข้าถึงข้อมูลระดับคณะ")
     }
     
-    facultyID, _ := strconv.Atoi(user.RefID)
-    
-    requests, err := u.repo.GetByFacultyID(ctx, facultyID, models.StatusPendingDean)
+    facultyPrefix := user.RefID[0:3]
+    requests, err := u.repo.GetByRefIDPrefix(ctx, facultyPrefix, models.StatusPendingDean)
     if err != nil {
         return nil, err
     }
