@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"mime/multipart"
@@ -61,34 +62,48 @@ func (u *StudentUseCase) SubmitApplication(
     userID uuid.UUID, 
     req requests.CreateApplicationRequest,
 ) (*models.Request, error) {
-    exists, err := u.repo.ExistsByOwnerAndAward(ctx, userID, req.AwardID)
-    if err != nil {
-        return nil, err
-    }
-    if exists {
-        return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว")
-    }
+    exists, _ := u.repo.ExistsByOwnerAndAward(ctx, userID, req.AwardID)
+    if exists { return nil, errors.New("คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว") }
 
-    user, err := u.userRepo.GetUserByID(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	deptID, _ := strconv.Atoi(user.RefID)
+    user, _ := u.userRepo.GetUserByID(ctx, userID)
     
-    requestID := uuid.New()
+    award, err := u.sdRepo.GetAwardByID(ctx, req.AwardID)
+    if err != nil { return nil, errors.New("ไม่พบข้อมูลทุน") }
 
-    var fileURL string
-    if req.File != nil {
-        uploadPath := fmt.Sprintf("applications/%s/%s", requestID.String(), req.File.Filename)
-        
-        url, err := u.s3.UploadFile(ctx, req.File, uploadPath)
-        if err != nil {
-            return nil, fmt.Errorf("failed to upload file: %v", err)
-        }
-        fileURL = url
+    var requirements []requests.AwardRequirement
+    if err := json.Unmarshal([]byte(award.Requirements), &requirements); err != nil {
+        return nil, fmt.Errorf("award configuration error: %v", err)
     }
 
+    requestID := uuid.New()
+    var attachments []models.Attachment
+
+    for _, config := range requirements {
+        file, ok := req.Files[config.Label]
+        
+        if !ok && config.Required {
+            return nil, fmt.Errorf("กรุณาอัปโหลดไฟล์: %s", config.Label)
+        }
+
+        if ok {
+            uploadPath := fmt.Sprintf("applications/%s/%s/%s", 
+                requestID.String(), config.Label, file.Filename)
+            
+            fileURL, err := u.s3.UploadFile(ctx, file, uploadPath)
+            if err != nil { return nil, err }
+
+            attachments = append(attachments, models.Attachment{
+                RequestID:    requestID,
+                AttachmentID: uuid.New(),
+                FileType:     file.Header.Get("Content-Type"),
+                FileURL:      fileURL,
+                Label:        config.Label,
+                CreatedAt:    time.Now(),
+            })
+        }
+    }
+
+    deptID, _ := strconv.Atoi(user.RefID)
     application := &models.Request{
         RequestID:    requestID,
         CampusID:     req.CampusID,
@@ -96,18 +111,10 @@ func (u *StudentUseCase) SubmitApplication(
         CreatedAt:    time.Now(),
         AwardID:      req.AwardID,
         Status:       models.StatusPendingHead,
+        Attachments:  attachments,
     }
 
-    attachment := models.Attachment{
-        RequestID:    requestID,
-        AttachmentID: uuid.New(),
-        FileType:     req.File.Header.Get("Content-Type"),
-        FileURL:      fileURL,
-        CreatedAt:    time.Now(),
-    }
-
-    application.Attachments = []models.Attachment{attachment}
-    if err := u.repo.CreateRequestWithAttachments(ctx, application, []models.Attachment{attachment}, deptID); err != nil {
+    if err := u.repo.CreateRequestWithAttachments(ctx, application, attachments, deptID); err != nil {
         return nil, err
     }
 

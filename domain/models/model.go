@@ -120,6 +120,7 @@ type Award struct {
 	PeriodID        uuid.UUID `gorm:"column:period_id;type:uuid" json:"period_id"`
 	Campus          Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
 	Period          Period    `gorm:"foreignKey:PeriodID;references:PeriodID" json:"period"`
+	Requirements    string    `gorm:"column:requirements"`
 }
 
 func (Award) TableName() string { return "Award" }
@@ -145,6 +146,7 @@ type Attachment struct {
 	AttachmentID uuid.UUID `gorm:"column:attachment_id;type:uuid;primaryKey"`
 	FileType     string    `gorm:"column:file_type"`
 	FileURL      string    `gorm:"column:file_url"`
+	Label 	     string    `gorm:"column:label"`
 	CreatedAt    time.Time `gorm:"column:created_at"`
 }
 

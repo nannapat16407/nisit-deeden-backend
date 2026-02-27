@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"mime/multipart"
 	"strconv"
 
 	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
@@ -67,40 +68,43 @@ func (h *StudentHandler) CreateApplication(c *fiber.Ctx) error {
     campusID, _ := strconv.Atoi(c.FormValue("campus_id"))
     awardID, err := uuid.Parse(c.FormValue("award_id"))
     if err != nil {
-        return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": "invalid award_id format"})
+        return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": "รหัส Award ID ไม่ถูกต้อง"})
     }
 
-    file, err := c.FormFile("file") 
+    form, err := c.MultipartForm()
     if err != nil {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "กรุณาแนบไฟล์ประกอบการสมัคร"})
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "รูปแบบ Form Data ไม่ถูกต้อง"})
+    }
+
+    files := make(map[string]*multipart.FileHeader)
+    for label, fileHeaders := range form.File {
+        if len(fileHeaders) > 0 {
+            files[label] = fileHeaders[0]
+        }
     }
 
     req := requests.CreateApplicationRequest{
         CampusID: campusID,
         AwardID:  awardID,
-        File:     file,
+        Files:    files,
     }
 
     if req.AwardID == uuid.Nil {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "award_id is required"})
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "จำเป็นต้องระบุ award_id"})
     }
-
-    if req.File == nil {
-        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "กรุณาแนบไฟล์"})
+    if len(req.Files) == 0 {
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "กรุณาแนบไฟล์ประกอบการสมัครอย่างน้อย 1 ไฟล์"})
     }
 
     result, err := h.useCase.SubmitApplication(c.UserContext(), userID, req)
     if err != nil {
-        if err.Error() == "คุณได้ยื่นคำร้องสำหรับทุนนี้ไปแล้ว ไม่สามารถส่งซ้ำได้" {
-            return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
-        }
         return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
     }
     
     response := utils.MapToSubmitResponse(result)
 
     return c.Status(fiber.StatusCreated).JSON(fiber.Map{
-        "message": "Application submitted successfully",
+        "message": "ยื่นคำร้องสำเร็จเรียบร้อยแล้ว",
         "data":    response,
     })
 }

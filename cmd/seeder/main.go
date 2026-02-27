@@ -105,6 +105,7 @@ func runMassiveSeed(db *gorm.DB) {
         {"ADMIN", models.RefCampus, "10000"},
         {"PRESIDENT", models.RefCampus, "10000"},
         {"COMMITTEE", models.RefCampus, "10000"},
+        {"COMMITTEE_HEAD", models.RefCampus, "10000"},
         {"SD_STAFF", models.RefCampus, "10000"},
         
         // ระดับคณะ (Level 2: CFF00) - ตัวอย่างคณะวิศวะ (10)
@@ -141,6 +142,7 @@ func runMassiveSeed(db *gorm.DB) {
             Description: "รายละเอียดทุน " + name,
             PeriodID:    periodID,
             TemplateFileURL: "https://meepos.s3.ap-southeast-1.amazonaws.com/awards/templates/General-Request.pdf",
+            Requirements: `[{"label":"ภาพถ่าย","type":"image","required":true,"extensions":["png"]},{"label":"เอกสารหลัก","type":"file","required":true,"extensions":["pdf"]}]`,
         })
         awardIDs = append(awardIDs, id)
     }

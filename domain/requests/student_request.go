@@ -7,7 +7,14 @@ import (
 )
 
 type CreateApplicationRequest struct {
-    CampusID int                   `form:"campus_id"` 
-    AwardID  uuid.UUID             `form:"award_id"`
-    File     *multipart.FileHeader `form:"file"`
+    AwardID  uuid.UUID
+    CampusID int
+    Files    map[string]*multipart.FileHeader 
+}
+
+type AwardRequirement struct {
+    Label      string   `json:"label"`
+    Type       string   `json:"type"`
+    Required   bool     `json:"required"`
+    Extensions []string `json:"extensions"`
 }
