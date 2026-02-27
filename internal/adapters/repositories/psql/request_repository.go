@@ -264,3 +264,10 @@ func (r *RequestRepository) UpdateResubmitRequest(ctx context.Context, requestID
         return nil
     })
 }
+
+func (r *RequestRepository) UpdateStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error {
+    return r.db.WithContext(ctx).
+        Model(&models.Request{}).
+        Where("period_id = ? AND status = ?", periodID, fromStatus).
+        Update("status", toStatus).Error
+}

@@ -14,12 +14,14 @@ import (
 
 type UploadUseCase struct {
 	periodRepo repositories.PeriodRepository
+	requestRepo repositories.RequestRepository
 	s3Service  s3.S3Service
 }
 
-func ProvideUploadUseCase(periodRepo repositories.PeriodRepository, s3Service s3.S3Service) *UploadUseCase {
+func ProvideUploadUseCase(periodRepo repositories.PeriodRepository, requestRepo repositories.RequestRepository, s3Service s3.S3Service) *UploadUseCase {
 	return &UploadUseCase{
 		periodRepo: periodRepo,
+		requestRepo: requestRepo,
 		s3Service:  s3Service,
 	}
 }
@@ -43,6 +45,13 @@ func (u *UploadUseCase) UploadPeriodFile(ctx context.Context, periodID uuid.UUID
 
     if err := u.periodRepo.UpdateFilePath(ctx, periodID, dbField, fileURL); err != nil {
         return "", err
+    }
+
+    if fileType == "president" {
+        err := u.requestRepo.UpdateStatusByPeriod(ctx, periodID, "PENDING_PRESIDENT", "COMPLETED")
+        if err != nil {
+            return "", fmt.Errorf("อัปโหลดไฟล์สำเร็จแต่ไม่สามารถอัปเดตสถานะใบคำร้องได้: %w", err)
+        }
     }
 
     return fileURL, nil

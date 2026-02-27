@@ -54,7 +54,7 @@ func InitializeHandler() (*rest.Handler, error) {
 	committeeHandler := rest.ProvideCommitteeHandler(committeeUseCase)
 	presidentUseCase := usecases.ProvidePresidentUseCase(requestRepository, userRepository)
 	presidentHandler := rest.ProvidePresidentHandler(presidentUseCase)
-	uploadUseCase := usecases.ProvideUploadUseCase(periodRepository, s3Service)
+	uploadUseCase := usecases.ProvideUploadUseCase(periodRepository, requestRepository, s3Service)
 	uploadHandler := rest.ProvideUploadHandler(uploadUseCase)
 	adminUseCase := usecases.ProvideAdminUseCase(campusRepository, facultyRepository, departmentRepository, roleRepository, userRepository)
 	adminHandler := rest.ProvideAdminHandler(adminUseCase)

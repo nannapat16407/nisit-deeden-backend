@@ -126,6 +126,8 @@ func MapToRequestDetailResponse(m *models.Request) responses.RequestDetailRespon
 		"REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
 		"REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
 		"REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+		"REJECTED_BY_PRESIDENT": "ถูกปฏิเสธโดยอธิการบดี",
+		"COMPLETED":              "อนุมัติแล้ว",
 	}
 
     timeline := []responses.TimelineLog{}
@@ -173,6 +175,8 @@ func MapToDepartmentRequestResponses(requests []*models.Request) []responses.Dep
 		"REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
 		"REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
 		"REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+		"REJECTED_BY_PRESIDENT": "ถูกปฏิเสธโดยอธิการบดี",
+		"COMPLETED":              "อนุมัติแล้ว",
 	}
 
 	mapped := make([]responses.DepartmentRequestResponse, 0)
@@ -205,6 +209,8 @@ func MapToFacultyRequestResponses(requests []*models.Request) []responses.Facult
 		"REJECTED_BY_VICEDEAN":  "ถูกปฏิเสธโดยรองคณบดี",
 		"REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
 		"REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
+		"REJECTED_BY_PRESIDENT": "ถูกปฏิเสธโดยอธิการบดี",
+		"COMPLETED":              "อนุมัติแล้ว",
 	}
 
 	mapped := make([]responses.FacultyRequestResponse, 0)
