@@ -121,7 +121,7 @@ func (u *AuthUseCase) GetGoogleAuthURL(state string) string {
 
 func (u *AuthUseCase) toResponseUser(user *models.User) *responses.UserInfo {
 	return &responses.UserInfo{
-		Username: user.,
+		Username:  user.Username,
 		ID:        user.UserID.String(),
 		Email:     user.Email,
 		FirstName: user.Fname,
