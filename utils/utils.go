@@ -14,6 +14,7 @@ func MapToSubmitResponse(m *models.Request) responses.SubmitApplicationResponse 
 		attachments = append(attachments, responses.AttachmentResponse{
 			AttachmentID: a.AttachmentID.String(),
 			FileURL:      a.FileURL,
+			Label:        a.Label,
 		})
 	}
 
