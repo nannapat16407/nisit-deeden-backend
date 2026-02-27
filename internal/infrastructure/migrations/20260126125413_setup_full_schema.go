@@ -22,8 +22,8 @@ var setupFullSchema = &Migration{
                 IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE t.typname = 'ref_type' AND n.nspname = 'public') THEN
                     CREATE TYPE public.ref_type AS ENUM ('CAMPUS', 'FACULTY', 'DEPARTMENT');
                 END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE t.typname = 'requset_status' AND n.nspname = 'public') THEN
-                    CREATE TYPE public.requset_status AS ENUM (
+                IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE t.typname = 'request_status' AND n.nspname = 'public') THEN
+                    CREATE TYPE public.request_status AS ENUM (
                         'PENDING_HEAD', 'PENDING_VICEDEAN', 'PENDING_DEAN', 'PENDING_SD', 
                         'PENDING_COMMITTEE', 'PENDING_PRESIDENT', 'NEEDS_DOCS', 
                         'REJECTED_BY_HEAD', 'REJECTED_BY_VICEDEAN', 'REJECTED_BY_DEAN', 'REJECTED_BY_COMMITTEE', 'COMPLETED'
