@@ -142,3 +142,19 @@ func (h *RequestHandler) GetRequestDetail(c *fiber.Ctx) error {
     
     return c.JSON(fiber.Map{"data": detail})
 }
+
+// GetAwardTemplateByRequest: GET /api/requests/:reqID/award-template
+func (h *RequestHandler) GetAwardTemplateByRequest(c *fiber.Ctx) error {
+	// รับ Request ID จาก URL
+	reqID, err := uuid.Parse(c.Params("reqID"))
+	if err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "รูปแบบ Request ID ไม่ถูกต้อง"})
+	}
+
+	res, err := h.useCase.GetAwardTemplateByRequestID(c.UserContext(), reqID)
+	if err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(res)
+}

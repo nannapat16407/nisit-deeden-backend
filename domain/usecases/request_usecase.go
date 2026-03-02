@@ -169,3 +169,20 @@ func (u *RequestUseCase) GetRequestDetail(ctx context.Context, reqID uuid.UUID) 
 
     return utils.MapToRequestDetailResponseByID(req, campusName, facultyName, deptName), nil
 }
+
+func (u *RequestUseCase) GetAwardTemplateByRequestID(ctx context.Context, reqID uuid.UUID) (*responses.AwardTemplateResponse, error) {
+	req, err := u.repo.FindRequestByID(ctx, reqID)
+	if err != nil {
+		return nil, errors.New("ไม่พบคำร้องที่ระบุในระบบ")
+	}
+
+	if req.Award.TemplateFileURL == "" {
+		return nil, errors.New("ทุนนี้ยังไม่ได้อัปโหลดไฟล์เทมเพลต")
+	}
+
+	return &responses.AwardTemplateResponse{
+		AwardID:         req.Award.AwardID.String(),
+		AwardName:       req.Award.AwardName,
+		TemplateFileURL: req.Award.TemplateFileURL,
+	}, nil
+}

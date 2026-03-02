@@ -58,6 +58,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		student.Get("/profile", handler.Student.GetProfile)
 		student.Get("/check-application", handler.Student.IsAppliedInPeriod)
 		student.Get("/current-period", handler.Student.GetCurrentPeriodAwards)
+		student.Get("/requests/:reqID/award-template", handler.Request.GetAwardTemplateByRequest)
 		student.Patch("/requests/:id/resubmit", handler.Student.ResubmitDocuments)
 	}
 
