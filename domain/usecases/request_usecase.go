@@ -25,10 +25,11 @@ type RequestUseCase struct {
 	campusRepo repositories.CampusRepository
 	facultyRepo repositories.FacultyRepository
 	deptRepo repositories.DepartmentRepository
+    periodRepo repositories.PeriodRepository
 }
 
-func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo repositories.UserRepository, s3 s3.S3Service, campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository) *RequestUseCase {
-	return &RequestUseCase{repo: repo, userRepo: userRepo, s3: s3, campusRepo: campusRepo, facultyRepo: facultyRepo, deptRepo: deptRepo}
+func ProvideRequestUseCase(repo repositories.RequestRepository, userRepo repositories.UserRepository, s3 s3.S3Service, campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository, deptRepo repositories.DepartmentRepository, periodRepo repositories.PeriodRepository) *RequestUseCase {
+	return &RequestUseCase{repo: repo, userRepo: userRepo, s3: s3, campusRepo: campusRepo, facultyRepo: facultyRepo, deptRepo: deptRepo, periodRepo: periodRepo}
 }
 
 func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.ReviewRequest) error {
@@ -185,4 +186,65 @@ func (u *RequestUseCase) GetAwardTemplateByRequestID(ctx context.Context, reqID 
 		AwardName:       req.Award.AwardName,
 		TemplateFileURL: req.Award.TemplateFileURL,
 	}, nil
+}
+
+func (u *RequestUseCase) GetSuccessHistory(ctx context.Context) ([]responses.PeriodHistoryResponse, error) {
+	periods, err := u.periodRepo.FindHistory(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var res []responses.PeriodHistoryResponse
+
+	for _, p := range periods {
+		var awardsRes []responses.AwardHistoryResponse
+
+		for _, a := range p.Awards {
+			var usersRes []responses.SuccessUserResponse
+
+			for _, req := range a.Requests {
+				owner := req.Owner
+				var campusName string
+				var facultyName, deptName *string
+
+				if len(owner.RefID) == 5 {
+					cID, _ := strconv.Atoi(string(owner.RefID[0]))
+					fID, _ := strconv.Atoi(owner.RefID[1:3])
+					dID, _ := strconv.Atoi(owner.RefID[3:5])
+
+					campus, _ := u.campusRepo.FindCampusByID(ctx, cID)
+					if campus != nil { campusName = campus.CampusName }
+
+					f, errF := u.facultyRepo.FindFacultyByID(ctx, cID, fID)
+					if errF == nil { facultyName = &f.FacultyName }
+
+					d, errD := u.deptRepo.FindDepartmentByID(ctx, fID, dID)
+					if errD == nil { deptName = &d.DepartmentName }
+				}
+
+				usersRes = append(usersRes, responses.SuccessUserResponse{
+					Fname:          owner.Fname,
+					Lname:          owner.Lname,
+					CampusName:     campusName,
+					FacultyName:    facultyName,
+					DepartmentName: deptName,
+				})
+			}
+
+			awardsRes = append(awardsRes, responses.AwardHistoryResponse{
+				AwardID:   a.AwardID.String(),
+				AwardName: a.AwardName,
+				Users:     usersRes,
+			})
+		}
+
+		res = append(res, responses.PeriodHistoryResponse{
+			PeriodID:     p.PeriodID.String(),
+			AcademicYear: p.AcademicYear,
+			Semester:     p.Semester,
+			Awards:       awardsRes,
+		})
+	}
+
+	return res, nil
 }

@@ -50,3 +50,18 @@ func (r *PeriodRepository) GetPeriodByID(ctx context.Context, id uuid.UUID) (*mo
     }
     return &period, nil
 }
+
+func (r *PeriodRepository) FindHistory(ctx context.Context) ([]*models.Period, error) {
+	var periods []*models.Period
+
+	err := r.db.WithContext(ctx).
+		Where("committee_file_url IS NOT NULL AND committee_file_url != ''").
+		Where("president_file_url IS NOT NULL AND president_file_url != ''").
+		Preload("Awards").
+		Preload("Awards.Requests", "status = ?", "COMPLETED").
+		Preload("Awards.Requests.Owner").
+		Order("academic_year DESC, semester DESC").
+		Find(&periods).Error
+
+	return periods, err
+}

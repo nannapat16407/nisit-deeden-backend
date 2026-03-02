@@ -120,6 +120,7 @@ type Award struct {
 	PeriodID        uuid.UUID `gorm:"column:period_id;type:uuid" json:"period_id"`
 	Campus          Campus    `gorm:"foreignKey:CampusID;references:CampusID" json:"campus"`
 	Period          Period    `gorm:"foreignKey:PeriodID;references:PeriodID" json:"period"`
+	Requests        []Request `gorm:"foreignKey:AwardID,CampusID;references:AwardID,CampusID"`
 }
 
 func (Award) TableName() string { return "Award" }
@@ -133,7 +134,7 @@ type Request struct {
 	AwardID      uuid.UUID     `gorm:"column:award_id;type:uuid"`
 	Status       RequestStatus `gorm:"column:status;type:request_status" json:"status"`
 	Owner        User          `gorm:"foreignKey:RequestOwner;references:UserID"`
-	Award        Award         `gorm:"foreignKey:AwardID;references:AwardID"`
+	Award        Award         `gorm:"foreignKey:AwardID,CampusID;references:AwardID,CampusID"`
 	Attachments  []Attachment  `gorm:"foreignKey:RequestID;references:RequestID"`
 	Logs         []ApproveLog  `gorm:"foreignKey:RequestID;references:RequestID" json:"logs"`
 }

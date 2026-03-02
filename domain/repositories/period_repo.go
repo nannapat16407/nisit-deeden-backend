@@ -13,4 +13,5 @@ type PeriodRepository interface {
 	CheckOverlap(ctx context.Context, campusID int, start, end time.Time) (bool, error)
 	CheckOverlapExcludeID(ctx context.Context, campusID int, start, end time.Time, excludeID uuid.UUID) (bool, error)
 	GetPeriodByID(ctx context.Context, id uuid.UUID) (*models.Period, error)
+	FindHistory(ctx context.Context) ([]*models.Period, error)
 }

@@ -158,3 +158,12 @@ func (h *RequestHandler) GetAwardTemplateByRequest(c *fiber.Ctx) error {
 
 	return c.JSON(res)
 }
+
+// GetSuccessHistory: GET /api/history-success
+func (h *RequestHandler) GetSuccessHistory(c *fiber.Ctx) error {
+    periods, err := h.useCase.GetSuccessHistory(c.UserContext())
+    if err != nil {
+        return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+    }
+    return c.JSON(fiber.Map{"data": periods})
+}

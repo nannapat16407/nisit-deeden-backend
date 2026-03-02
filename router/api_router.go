@@ -47,6 +47,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	// All User Routes
 	protected.Get("/request/:id/detail", handler.Request.GetRequestDetail)
 	protected.Get("/users/profile", handler.User.GetUserProfile)
+	protected.Get("/history-success", handler.Request.GetSuccessHistory)
 	
 	// Student Routes
 	student := protected.Group("/student")
