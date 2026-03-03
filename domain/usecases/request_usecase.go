@@ -59,43 +59,48 @@ func (u *RequestUseCase) ReviewRequest(ctx context.Context, userID uuid.UUID, re
 }
 
 func (u *RequestUseCase) DeanReviewRequest(ctx context.Context, userID uuid.UUID, requestID uuid.UUID, dto requests.DeanReviewRequest) error {
-	approver, _ := u.userRepo.GetUserByID(ctx, userID)
-	request, _ := u.repo.GetByID(ctx, requestID)
+    approver, _ := u.userRepo.GetUserByID(ctx, userID)
+    request, _ := u.repo.GetByID(ctx, requestID)
 
-	if approver.Role.RoleName != "DEAN" {
-		return errors.New("ท่านไม่มีสิทธิ์ในส่วนของคณบดี")
-	}
-	if request.Status != models.StatusPendingDean {
-		return errors.New("คำร้องไม่อยู่ในขั้นตอนของคณบดี")
-	}
+    if approver.Role.RoleName != "DEAN" {
+        return errors.New("ท่านไม่มีสิทธิ์ในส่วนของคณบดี")
+    }
+    if request.Status != models.StatusPendingDean {
+        return errors.New("คำร้องไม่อยู่ในขั้นตอนของคณบดี")
+    }
 
-	var nextStatus models.RequestStatus
-	var newAttachment *models.Attachment
+    var nextStatus models.RequestStatus
+    var newAttachment *models.Attachment
 
-	if dto.Action == "approve" {
-		if dto.File == nil {
-			return errors.New("คณบดีต้องแนบเอกสารที่เซ็นแล้วเพื่ออนุมัติ")
-		}
+    if dto.Action == "approve" {
+        if dto.File == nil {
+            return errors.New("คณบดีต้องแนบเอกสารที่เซ็นแล้วเพื่ออนุมัติ")
+        }
 
-		uploadPath := fmt.Sprintf("applications/%s/signed", requestID.String())
-		url, err := u.s3.UploadFile(ctx, dto.File, uploadPath)
-		if err != nil {
-			return fmt.Errorf("failed to upload signed document: %v", err)
-		}
+        label := "SIGNED_BY_DEAN"
+        uploadPath := fmt.Sprintf("applications/%s/%s/%s", 
+            requestID.String(), label, dto.File.Filename)
+            
+        url, err := u.s3.UploadFile(ctx, dto.File, uploadPath)
+        if err != nil {
+            return fmt.Errorf("failed to upload signed document: %v", err)
+        }
 
-		newAttachment = &models.Attachment{
-			AttachmentID: uuid.New(),
-			RequestID:    requestID,
-			FileType:     "application/pdf",
-			FileURL:      url,
-			CreatedAt:    time.Now(),
-		}
-		nextStatus = models.StatusPendingSD
-	} else {
-		nextStatus = models.StatusRejectedDean
-	}
+        newAttachment = &models.Attachment{
+            AttachmentID: uuid.New(),
+            RequestID:    requestID,
+            FileType:     "application/pdf",
+            FileURL:      url,
+            Label:        label,
+            CreatedAt:    time.Now(),
+        }
+        nextStatus = models.StatusPendingSD
+    } else {
+        nextStatus = models.StatusRejectedDean
+    }
 
-	return u.repo.UpdateStatusWithNewAttachment(ctx, requestID, nextStatus, userID, dto.Comment, newAttachment)
+    // บันทึกสถานะใหม่ พร้อม Log และไฟล์แนบ (ถ้ามี)
+    return u.repo.UpdateStatusWithNewAttachment(ctx, requestID, nextStatus, userID, dto.Comment, newAttachment)
 }
 
 func (u *RequestUseCase) GetRequestsForViceDean(ctx context.Context, viceDeanID uuid.UUID) ([]responses.FacultyRequestResponse, error) {
