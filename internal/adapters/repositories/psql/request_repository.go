@@ -158,17 +158,26 @@ func (r *RequestRepository) UpdateAwardWithLog(ctx context.Context, requestID uu
 }
 
 func (r *RequestRepository) CheckStudentAppliedInPeriod(ctx context.Context, userID uuid.UUID, periodID uuid.UUID) (bool, error) {
-	var count int64
-	err := r.db.WithContext(ctx).Table("\"Request\"").
-		Joins("JOIN \"Award\" ON \"Award\".award_id = \"Request\".award_id").
-		Where("\"Request\".request_owner = ? AND \"Award\".period_id = ?", userID, periodID).
-		Count(&count).Error
+    var count int64
+    
+    rejectedStatuses := []string{
+        "REJECTED_BY_HEAD", 
+        "REJECTED_BY_VICEDEAN", 
+        "REJECTED_BY_DEAN",
+		"REJECTED_BY_COMMITTEE",
+    }
 
-	if err != nil {
-		return false, err
-	}
+    err := r.db.WithContext(ctx).Table("\"Request\"").
+        Joins("JOIN \"Award\" ON \"Award\".award_id = \"Request\".award_id").
+        Where("\"Request\".request_owner = ? AND \"Award\".period_id = ?", userID, periodID).
+        Where("\"Request\".status NOT IN (?)", rejectedStatuses).
+        Count(&count).Error
 
-	return count > 0, nil
+    if err != nil {
+        return false, err
+    }
+
+    return count > 0, nil
 }
 
 func (r *RequestRepository) BulkUpdateStatus(
