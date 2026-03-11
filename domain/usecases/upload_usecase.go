@@ -48,7 +48,7 @@ func (u *UploadUseCase) UploadPeriodFile(ctx context.Context, periodID uuid.UUID
     }
 
     if fileType == "president" {
-        err := u.requestRepo.UpdateStatusByPeriod(ctx, periodID, "PENDING_PRESIDENT", "COMPLETED")
+        err := u.requestRepo.UpdatePresidentStatusByPeriod(ctx, periodID, "PENDING_PRESIDENT", "COMPLETED")
         if err != nil {
             return "", fmt.Errorf("อัปโหลดไฟล์สำเร็จแต่ไม่สามารถอัปเดตสถานะใบคำร้องได้: %w", err)
         }
