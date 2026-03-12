@@ -7,9 +7,9 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

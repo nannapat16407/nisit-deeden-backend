@@ -1,7 +1,7 @@
 package rest
 
 import (
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
 	"github.com/gofiber/fiber/v2"
 )
 

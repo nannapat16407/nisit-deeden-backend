@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
 	"github.com/iancoleman/strcase"
 	"gorm.io/gorm"
 )

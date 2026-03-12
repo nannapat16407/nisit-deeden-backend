@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

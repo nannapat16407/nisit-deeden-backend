@@ -1,6 +1,6 @@
 package requests
 
-import "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+import "github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
 
 type CreateRoleRequest struct {
     RoleName string         `json:"role_name" validate:"required"`
