@@ -57,6 +57,7 @@ func (r *SDRepository) UpdateAward(ctx context.Context, id uuid.UUID, award *mod
     if err := r.db.WithContext(ctx).
         Model(&models.Award{}).
         Where("award_id = ?", id).
+        Select("award_type", "award_name", "is_active", "description", "requirement_json", "template_file_url").
         Updates(award).Error; err != nil {
         return err
     }
@@ -66,7 +67,6 @@ func (r *SDRepository) UpdateAward(ctx context.Context, id uuid.UUID, award *mod
         Preload("Campus").
         First(award, "award_id = ?", id).Error
 }
-
 func (r *SDRepository) DeleteAward(ctx context.Context, id uuid.UUID) error {
     return r.db.WithContext(ctx).Delete(&models.Award{}, "award_id = ?", id).Error
 }
