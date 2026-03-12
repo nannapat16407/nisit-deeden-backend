@@ -57,6 +57,7 @@ type RequestDetailResponseByID struct {
 	Semester     int                  `json:"semester"`
 	Status       string               `json:"status"`
 	CreatedAt    string               `json:"created_at"`
+    Username     string               `json:"username"`
     Prefix         string               `json:"prefix"`
     Fname          string               `json:"fname"`
     Lname          string               `json:"lname"`

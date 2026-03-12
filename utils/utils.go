@@ -340,6 +340,7 @@ func MapToRequestDetailResponseByID(
         Semester:       r.Award.Period.Semester,
         Status:         string(r.Status),
         CreatedAt:      r.CreatedAt.Format("02 Jan 2006 15:04"),
+		Username:       r.Owner.Username,
         Prefix:         r.Owner.Prefix,
         Fname:          r.Owner.Fname,
         Lname:          r.Owner.Lname,
