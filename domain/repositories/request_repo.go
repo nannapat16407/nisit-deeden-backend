@@ -22,4 +22,5 @@ type RequestRepository interface {
 	UpdateStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error
 	UpdatePresidentStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error
 	GetByRefIDPrefix(ctx context.Context, refIDPrefix string, status models.RequestStatus) ([]*models.Request, error)
+	GetRequestsByCampus(ctx context.Context, campusID int) ([]*models.Request, error)
 }

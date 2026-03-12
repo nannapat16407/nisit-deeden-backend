@@ -37,7 +37,7 @@ func InitializeHandler() (*rest.Handler, error) {
 	announcementRepository := psql.ProvideAnnouncementRepository(gormDB)
 	requestRepository := psql.ProvideRequestRepository(gormDB)
 	periodRepository := psql.ProvidePeriodRepository(gormDB)
-	sdUseCase := usecases.ProvideSDUseCase(sdRepository, s3Service, announcementRepository, userRepository, requestRepository, periodRepository)
+	sdUseCase := usecases.ProvideSDUseCase(sdRepository, s3Service, announcementRepository, userRepository, requestRepository, periodRepository, campusRepository, facultyRepository)
 	sdHandler := rest.ProvideSDHandler(sdUseCase)
 	studentRepository := psql.ProvideStudentRepository(gormDB)
 	studentUseCase := usecases.ProvideStudentUseCase(studentRepository, userRepository, s3Service, requestRepository, sdRepository)

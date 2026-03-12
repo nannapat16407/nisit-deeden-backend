@@ -89,6 +89,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		sd.Get("/requests", handler.SD.GetPendingApplications)
 		sd.Patch("/requests/:id/review", handler.SD.ReviewApplication)
 		sd.Put("/requests/:id/award-type", handler.SD.UpdateAwardType)
+		sd.Get("/all-requests", handler.SD.GetAllRequests)
 	}	
 
 	// Department Head Routes

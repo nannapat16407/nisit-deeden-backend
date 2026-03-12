@@ -403,3 +403,26 @@ func (h *SDHandler) GetAnnouncementByID(c *fiber.Ctx) error {
 		"data":    res,
 	})
 }
+
+// GetRequestsForSD: GET /api/sd/all-requests
+func (h *SDHandler) GetAllRequests(c *fiber.Ctx) error {
+    userID, err := h.getUserID(c)
+    if err != nil {
+        return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+            "error": "ไม่พบข้อมูลผู้ใช้งานในระบบ",
+        })
+    }
+
+    requests, err := h.useCase.GetRequestsForSD(c.UserContext(), userID)
+    if err != nil {
+        if err.Error() == "ไม่มีสิทธิ์เข้าถึงข้อมูลระดับ SD" {
+            return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": err.Error()})
+        }
+        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+    }
+
+    return c.Status(fiber.StatusOK).JSON(fiber.Map{
+        "message": "ดึงข้อมูลคำร้องทั้งหมดในวิทยาเขตเรียบร้อยแล้ว",
+        "data":    requests,
+    })
+}

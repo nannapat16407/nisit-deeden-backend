@@ -287,9 +287,9 @@ func (r *RequestRepository) UpdatePresidentStatusByPeriod(ctx context.Context, p
 		SET status = ?
 		FROM "Award" a
 		WHERE r.award_id = a.award_id
-		  AND r.campus_id = a.campus_id
-		  AND a.period_id = ?
-		  AND r.status = ?
+			AND r.campus_id = a.campus_id
+			AND a.period_id = ?
+			AND r.status = ?
 	`, toStatus, periodID, fromStatus).Error
 }
 
@@ -301,6 +301,19 @@ func (r *RequestRepository) GetByRefIDPrefix(ctx context.Context, prefix string,
         Preload("Award").
         Joins("JOIN \"User\" ON \"User\".user_id = \"Request\".request_owner").
         Where("\"User\".ref_id LIKE ? AND \"Request\".status = ?", prefix+"%", status).
+        Find(&requests).Error
+
+    return requests, err
+}
+
+func (r *RequestRepository) GetRequestsByCampus(ctx context.Context, campusID int) ([]*models.Request, error) {
+    var requests []*models.Request
+    
+    err := r.db.WithContext(ctx).
+        Preload("Owner").
+        Preload("Award").
+        Where("campus_id = ?", campusID).
+        Order("created_at DESC").
         Find(&requests).Error
 
     return requests, err

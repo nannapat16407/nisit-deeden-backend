@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
@@ -22,10 +23,12 @@ type SDUseCase struct {
 	user             repositories.UserRepository
 	request          repositories.RequestRepository
 	periodRepo       repositories.PeriodRepository
+	campus           repositories.CampusRepository
+	faculty          repositories.FacultyRepository
 }
 
-func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository, requestRepo repositories.RequestRepository, periodRepo repositories.PeriodRepository) *SDUseCase {
-	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo, request: requestRepo, periodRepo: periodRepo}
+func ProvideSDUseCase(repo repositories.SDRepository, s3 s3.S3Service, announcementRepo repositories.AnnouncementRepository, userRepo repositories.UserRepository, requestRepo repositories.RequestRepository, periodRepo repositories.PeriodRepository, campusRepo repositories.CampusRepository, facultyRepo repositories.FacultyRepository) *SDUseCase {
+	return &SDUseCase{repo: repo, s3: s3, announcementRepo: announcementRepo, user: userRepo, request: requestRepo, periodRepo: periodRepo, campus: campusRepo, faculty: facultyRepo}
 }
 
 func (u *SDUseCase) CreatePeriod(ctx context.Context, userID uuid.UUID, req requests.CreatePeriodRequest) (*models.Period, error) {
@@ -403,4 +406,51 @@ func (u *SDUseCase) GetAnnouncementDetail(ctx context.Context, id uuid.UUID) (*r
 	}
 
 	return utils.MapToAnnouncementResponse(announcement), nil
+}
+
+func (u *SDUseCase) GetRequestsForSD(ctx context.Context, sdID uuid.UUID) ([]responses.AllRequestResponse, error) {
+    user, err := u.user.GetUserByID(ctx, sdID)
+    if err != nil || user.Role.RoleName != "SD_STAFF" {
+        return nil, errors.New("ไม่มีสิทธิ์เข้าถึงข้อมูลระดับ SD")
+    }
+
+    campusID, _ := strconv.Atoi(string(user.RefID[0]))
+
+    requests, err := u.request.GetRequestsByCampus(ctx, campusID)
+    if err != nil {
+        return nil, err
+    }
+
+    sdCampus, _ := u.campus.FindCampusByID(ctx, campusID)
+    sdCampusName := ""
+    if sdCampus != nil {
+        sdCampusName = sdCampus.CampusName
+    }
+
+    var res []responses.AllRequestResponse
+    for _, req := range requests {
+        owner := req.Owner
+        facultyName := ""
+
+        if len(owner.RefID) == 5 {
+            fID, _ := strconv.Atoi(owner.RefID[1:3])
+            
+            faculty, errF := u.faculty.FindFacultyByID(ctx, campusID, fID)
+            if errF == nil {
+                facultyName = faculty.FacultyName
+            }
+        }
+
+        res = append(res, responses.AllRequestResponse{
+            RequestID:   req.RequestID.String(),
+            StudentName: owner.Fname + " " + owner.Lname,
+            AwardName:   req.Award.AwardName,
+            Status:      string(req.Status),
+            CampusName:  sdCampusName,
+            FacultyName: facultyName,
+            CreatedAt:   req.CreatedAt.Format("02 Jan 2006"),
+        })
+    }
+
+    return res, nil
 }

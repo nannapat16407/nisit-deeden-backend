@@ -67,3 +67,13 @@ type RequestDetailResponseByID struct {
     DepartmentName *string              `json:"department_name"`
 	Attachments  []AttachmentResponse `json:"attachments"`
 }
+
+type AllRequestResponse struct {
+    RequestID      string `json:"request_id"`
+    StudentName    string `json:"student_name"`
+    AwardName      string `json:"award_name"`
+    Status         string `json:"status"`
+    CampusName     string `json:"campus_name"`
+    FacultyName    string `json:"faculty_name"`
+    CreatedAt      string `json:"created_at"`
+}
