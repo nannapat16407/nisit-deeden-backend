@@ -77,7 +77,7 @@ func (u *RequestUseCase) DeanReviewRequest(ctx context.Context, userID uuid.UUID
             return errors.New("คณบดีต้องแนบเอกสารที่เซ็นแล้วเพื่ออนุมัติ")
         }
 
-        label := "SIGNED_BY_DEAN"
+        label := "ใบสมัครที่ลงนามโดยคณบดี"
         uploadPath := fmt.Sprintf("applications/%s/%s/%s", 
             requestID.String(), label, dto.File.Filename)
             
