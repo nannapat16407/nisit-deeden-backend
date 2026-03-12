@@ -128,39 +128,39 @@ func MapToRequestDetailResponse(m *models.Request) responses.RequestDetailRespon
 		"REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
 		"REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
 		"REJECTED_BY_PRESIDENT": "ถูกปฏิเสธโดยอธิการบดี",
-		"COMPLETED":              "อนุมัติแล้ว",
+		"COMPLETED":             "อนุมัติแล้ว",
 	}
 
-    timeline := []responses.TimelineLog{}
-    for _, l := range m.Logs {
-        approverFullName := fmt.Sprintf("%s %s %s", l.Approver.Prefix, l.Approver.Fname, l.Approver.Lname)
-        
-        if l.Approver.Fname == "" {
-            approverFullName = "หัวหน้าภาควิชา/เจ้าหน้าที่" 
-        }
+	timeline := []responses.TimelineLog{}
+	for _, l := range m.Logs {
+		approverFullName := fmt.Sprintf("%s %s %s", l.Approver.Prefix, l.Approver.Fname, l.Approver.Lname)
 
-        timeline = append(timeline, responses.TimelineLog{
-            Action:       string(l.Status), 
-            Comment:      l.Comment,
-            ApproverName: approverFullName,
-            Timestamp:    l.Time, 
-        })
-    }
+		if l.Approver.Fname == "" {
+			approverFullName = "หัวหน้าภาควิชา/เจ้าหน้าที่"
+		}
 
-    studentFullName := fmt.Sprintf("%s %s %s", m.Owner.Prefix, m.Owner.Fname, m.Owner.Lname)
+		timeline = append(timeline, responses.TimelineLog{
+			Action:       string(l.Status),
+			Comment:      l.Comment,
+			ApproverName: approverFullName,
+			Timestamp:    l.Time,
+		})
+	}
 
-    return responses.RequestDetailResponse{
-        RequestID:    m.RequestID.String(),
-        AwardName:    m.Award.AwardName,
-        AcademicYear: m.Award.Period.AcademicYear,
-        Semester:     m.Award.Period.Semester,
-        CampusName:   m.Campus.CampusName,
-        Status:       string(m.Status),
-        StatusThai:   statusThaiMap[string(m.Status)],
-        CreatedAt:    m.CreatedAt,
-        StudentName:  studentFullName,
-        Logs:         timeline,
-    }
+	studentFullName := fmt.Sprintf("%s %s %s", m.Owner.Prefix, m.Owner.Fname, m.Owner.Lname)
+
+	return responses.RequestDetailResponse{
+		RequestID:    m.RequestID.String(),
+		AwardName:    m.Award.AwardName,
+		AcademicYear: m.Award.Period.AcademicYear,
+		Semester:     m.Award.Period.Semester,
+		CampusName:   m.Campus.CampusName,
+		Status:       string(m.Status),
+		StatusThai:   statusThaiMap[string(m.Status)],
+		CreatedAt:    m.CreatedAt,
+		StudentName:  studentFullName,
+		Logs:         timeline,
+	}
 }
 
 func MapToDepartmentRequestResponses(requests []*models.Request) []responses.DepartmentRequestResponse {
@@ -177,7 +177,7 @@ func MapToDepartmentRequestResponses(requests []*models.Request) []responses.Dep
 		"REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
 		"REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
 		"REJECTED_BY_PRESIDENT": "ถูกปฏิเสธโดยอธิการบดี",
-		"COMPLETED":              "อนุมัติแล้ว",
+		"COMPLETED":             "อนุมัติแล้ว",
 	}
 
 	mapped := make([]responses.DepartmentRequestResponse, 0)
@@ -211,7 +211,7 @@ func MapToFacultyRequestResponses(requests []*models.Request) []responses.Facult
 		"REJECTED_BY_DEAN":      "ถูกปฏิเสธโดยคณบดี",
 		"REJECTED_BY_COMMITTEE": "ถูกปฏิเสธโดยคณะกรรมการ",
 		"REJECTED_BY_PRESIDENT": "ถูกปฏิเสธโดยอธิการบดี",
-		"COMPLETED":              "อนุมัติแล้ว",
+		"COMPLETED":             "อนุมัติแล้ว",
 	}
 
 	mapped := make([]responses.FacultyRequestResponse, 0)
@@ -317,38 +317,39 @@ func MapToPeriodResponse(p *models.Period) responses.PeriodResponse {
 }
 
 func MapToRequestDetailResponseByID(
-    r *models.Request, 
-    campusName string, 
-    facultyName *string, 
-    deptName *string,
+	r *models.Request,
+	campusName string,
+	facultyName *string,
+	deptName *string,
 ) *responses.RequestDetailResponseByID {
-    attachments := make([]responses.AttachmentResponse, 0)
-    for _, att := range r.Attachments {
-        attachments = append(attachments, responses.AttachmentResponse{
-            AttachmentID: att.AttachmentID.String(),
-            FileURL:      att.FileURL,
-            Label:        att.Label,
-        })
-    }
+	attachments := make([]responses.AttachmentResponse, 0)
+	for _, att := range r.Attachments {
+		attachments = append(attachments, responses.AttachmentResponse{
+			AttachmentID: att.AttachmentID.String(),
+			FileURL:      att.FileURL,
+			Label:        att.Label,
+		})
+	}
 
-    return &responses.RequestDetailResponseByID{
-        RequestID:      r.RequestID.String(),
-        CampusID:       r.CampusID,
-        AwardID:        r.AwardID.String(),
-        AwardName:      r.Award.AwardName,
-        AcademicYear:   r.Award.Period.AcademicYear,
-        Semester:       r.Award.Period.Semester,
-        Status:         string(r.Status),
-        CreatedAt:      r.CreatedAt.Format("02 Jan 2006 15:04"),
+	return &responses.RequestDetailResponseByID{
+		RequestID:      r.RequestID.String(),
+		CampusID:       r.CampusID,
+		AwardID:        r.AwardID.String(),
+		AwardName:      r.Award.AwardName,
+		AcademicYear:   r.Award.Period.AcademicYear,
+		Semester:       r.Award.Period.Semester,
+		Status:         string(r.Status),
+		CreatedAt:      r.CreatedAt.Format("02 Jan 2006 15:04"),
+		StudentID:      r.Owner.Username,
 		Username:       r.Owner.Username,
-        Prefix:         r.Owner.Prefix,
-        Fname:          r.Owner.Fname,
-        Lname:          r.Owner.Lname,
-        Email:          r.Owner.Email,
-        CampusName:     campusName,
-        FacultyName:    facultyName,
-        DepartmentName: deptName,
-        
-        Attachments:    attachments,
-    }
+		Prefix:         r.Owner.Prefix,
+		Fname:          r.Owner.Fname,
+		Lname:          r.Owner.Lname,
+		Email:          r.Owner.Email,
+		CampusName:     campusName,
+		FacultyName:    facultyName,
+		DepartmentName: deptName,
+
+		Attachments: attachments,
+	}
 }

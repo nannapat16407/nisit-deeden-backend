@@ -26,14 +26,17 @@ func main() {
 		CaseSensitive: false,
 	})
 
-	// CORS middleware - allow frontend URL from config
+	corsOrigins := config.AllowedOrigins
+	if corsOrigins == "" {
+		corsOrigins = config.FrontendURL
+	}
 	app.Use(cors.New(cors.Config{
-		AllowOrigins:     config.FrontendURL, // e.g., "http://localhost:3000"
+		AllowOrigins:     corsOrigins,
 		AllowMethods:     "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, Cookie, Set-Cookie",
-		AllowCredentials: true, // Allow cookies
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, Cookie, Set-Cookie, ngrok-skip-browser-warning",
+		AllowCredentials: true,
 		ExposeHeaders:    "Set-Cookie",
-		MaxAge:           86400, // 24 hours
+		MaxAge:           86400,
 	}))
 
 	// Register API routes

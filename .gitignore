@@ -1,5 +1,7 @@
 .env*
 bin
 tmp
-
 docs
+
+# K8s secrets (only commit *.example templates)
+k8s/**/secret.yaml

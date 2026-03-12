@@ -109,7 +109,11 @@ func GenerateState() (string, error) {
 }
 
 // SetStateCookie sets an encrypted OAuth state cookie
-func SetStateCookie(c *fiber.Ctx, state string, encryptor *CookieEncryptor) error {
+// sameSite: "Lax" (default for same-origin) or "None" (required for cross-origin, e.g. Vercel+ngrok)
+func SetStateCookie(c *fiber.Ctx, state string, encryptor *CookieEncryptor, sameSite string) error {
+	if sameSite == "" {
+		sameSite = "Lax"
+	}
 	encrypted, err := encryptor.Encrypt(state)
 	if err != nil {
 		return err
@@ -122,7 +126,7 @@ func SetStateCookie(c *fiber.Ctx, state string, encryptor *CookieEncryptor) erro
 		MaxAge:   int(StateExpiry.Seconds()),
 		HTTPOnly: true,
 		Secure:   true,
-		SameSite: "Lax",
+		SameSite: sameSite,
 	})
 
 	return nil
@@ -157,7 +161,11 @@ func ClearStateCookie(c *fiber.Ctx) {
 }
 
 // SetAuthCookie sets an encrypted authentication JWT cookie
-func SetAuthCookie(c *fiber.Ctx, token string, encryptor *CookieEncryptor) error {
+// sameSite: "Lax" (default) or "None" (required for cross-origin deployments)
+func SetAuthCookie(c *fiber.Ctx, token string, encryptor *CookieEncryptor, sameSite string) error {
+	if sameSite == "" {
+		sameSite = "Lax"
+	}
 	encrypted, err := encryptor.Encrypt(token)
 	if err != nil {
 		return err
@@ -170,7 +178,7 @@ func SetAuthCookie(c *fiber.Ctx, token string, encryptor *CookieEncryptor) error
 		MaxAge:   int(AuthExpiry.Seconds()),
 		HTTPOnly: true,
 		Secure:   true,
-		SameSite: "Lax",
+		SameSite: sameSite,
 	})
 
 	return nil
@@ -199,7 +207,7 @@ func ClearAuthCookie(c *fiber.Ctx) {
 		Path:     "/",
 		MaxAge:   -1,
 		HTTPOnly: true,
-		Secure:   true,
+		Secure:   c.Protocol() == "https",
 		SameSite: "Lax",
 	})
 }
