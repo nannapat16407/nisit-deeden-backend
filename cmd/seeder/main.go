@@ -38,7 +38,7 @@ func clearDatabase(db *gorm.DB) {
 	tables := []string{
 		"\"ApproveLog\"", "\"Attachment\"", "\"Request\"", "\"Award\"",
 		"\"User\"", "\"Role\"", "\"Department\"", "\"Faculty\"",
-		"\"Period\"", "\"Campus\"",
+		"\"Period\"", "\"Campus\"", "\"Announcement\"",
 	}
 	for _, table := range tables {
 		db.Exec(fmt.Sprintf("TRUNCATE TABLE %s RESTART IDENTITY CASCADE", table))
@@ -148,12 +148,21 @@ func runMassiveSeed(db *gorm.DB) {
 	}
 
 	// 7. TEST USERS - ครบทุก Role เชื่อมกันทั้ง Flow
-	// Flow: STUDENT → DEPARTMENT_HEAD → SD_STAFF → VICE_DEAN → DEAN → COMMITTEE_HEAD → PRESIDENT
+	// Flow: STUDENT → DEPARTMENT_HEAD → VICE_DEAN → DEAN → SD_STAFF → COMMITTEE → PRESIDENT → COMPLETED
 	// ทั้งหมดอยู่ใต้: Campus 1 (บางเขน) → Faculty 10 (วิศวกรรมศาสตร์) → Dept 01 (วิศวกรรมคอมพิวเตอร์)
+
+	// กำหนด UUID ล่วงหน้าเพื่อใช้ในการอ้างอิง ApproveLog
+	studentUID := uuid.New()
+	headUID := uuid.New()
+	sdUID := uuid.New()
+	viceDeanUID := uuid.New()
+	deanUID := uuid.New()
+	committeeHeadUID := uuid.New()
+	presidentUID := uuid.New()
 
 	// 7.1 STUDENT (ภาควิศวกรรมคอมพิวเตอร์ - RefID: 11001)
 	db.Create(&models.User{
-		UserID:      uuid.New(),
+		UserID:      studentUID,
 		Username:    "b6410500000",
 		Email:       "pachara.pro@ku.th",
 		Prefix:      "นาย",
@@ -167,7 +176,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.2 DEPARTMENT_HEAD (ภาควิศวกรรมคอมพิวเตอร์ - RefID: 11001)
 	db.Create(&models.User{
-		UserID:   uuid.New(),
+		UserID:   headUID,
 		Username: "head_cpe",
 		Email:    "peekapoh9@gmail.com",
 		Prefix:   "ผศ.ดร.",
@@ -180,7 +189,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.3 SD_STAFF (วิทยาเขตบางเขน - RefID: 10000)
 	db.Create(&models.User{
-		UserID:   uuid.New(),
+		UserID:   sdUID,
 		Username: "sd_staff",
 		Email:    "pacharaprompang1@gmail.com",
 		Prefix:   "นาย",
@@ -193,7 +202,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.4 VICE_DEAN (คณะวิศวกรรมศาสตร์ - RefID: 11000)
 	db.Create(&models.User{
-		UserID:   uuid.New(),
+		UserID:   viceDeanUID,
 		Username: "vdean_eng",
 		Email:    "anusit.s@hwp.ac.th",
 		Prefix:   "รศ.ดร.",
@@ -206,7 +215,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.5 DEAN (คณะวิศวกรรมศาสตร์ - RefID: 11000)
 	db.Create(&models.User{
-		UserID:   uuid.New(),
+		UserID:   deanUID,
 		Username: "dean_eng",
 		Email:    "anusit.srikhirin@gmail.com",
 		Prefix:   "ศ.ดร.",
@@ -219,7 +228,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.6 COMMITTEE_HEAD (วิทยาเขตบางเขน - RefID: 10000)
 	db.Create(&models.User{
-		UserID:   uuid.New(),
+		UserID:   committeeHeadUID,
 		Username: "committee_head",
 		Email:    "ku.t3ch@gmail.com",
 		Prefix:   "รศ.ดร.",
@@ -232,7 +241,7 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.7 PRESIDENT (วิทยาเขตบางเขน - RefID: 10000)
 	db.Create(&models.User{
-		UserID:   uuid.New(),
+		UserID:   presidentUID,
 		Username: "president",
 		Email:    "lukiasa369@gmail.com",
 		Prefix:   "ศ.ดร.",
@@ -248,7 +257,7 @@ func runMassiveSeed(db *gorm.DB) {
 	deptHeadLastNames := []string{"ศรีสมบัติ", "เจริญพร", "ภูวนาถ", "สิทธิชัย", "ธนะสาร"}
 	for i, refID := range deptRefIDs {
 		if refID == "11001" {
-			continue // ข้าม ภาคคอม เพราะสร้างไว้ข้างบนแล้ว (7.2)
+			continue
 		}
 		db.Create(&models.User{
 			UserID:   uuid.New(),
@@ -263,81 +272,214 @@ func runMassiveSeed(db *gorm.DB) {
 		})
 	}
 
-	// 9. MASSIVE STUDENTS & REQUESTS
+	// ========================================================================
+	// 9. นิสิตเพิ่มเติมในภาคคอม (11001) เพื่อให้ Department Head มี Request ให้ดู
+	// ========================================================================
 	firstNames := []string{"ณัฐพล", "กมลชนก", "ธนกฤต", "พิมพ์ลภัส", "ภูมิพัฒน์", "ชลธิชา", "ศุภกร", "ปาริฉัตร", "กิตติพงศ์", "อรวรรณ"}
 	lastNames := []string{"สุขสมบูรณ์", "เตชะวัฒนา", "ศรีสุวรรณ", "พงศ์ภัทรา", "วัฒนสิน", "อมรเทพ", "จิรภัทร์", "ธนาศิลป์"}
 
-	log.Printf("👨‍🎓 Seeding 200 students with 5-digit RefIDs...")
-	statusPool := []models.RequestStatus{
-		models.StatusPendingHead, models.StatusPendingSD, models.StatusPendingDean, models.StatusNeedsDocs,
+	var extraStudentIDs []uuid.UUID
+	for i := 1; i <= 15; i++ {
+		sid := uuid.New()
+		extraStudentIDs = append(extraStudentIDs, sid)
+		prefix := "นาย"
+		if i%3 == 0 {
+			prefix = "นางสาว"
+		}
+		db.Create(&models.User{
+			UserID:      sid,
+			Username:    fmt.Sprintf("b%d", 66100000+i),
+			Email:       fmt.Sprintf("std.cpe%d@ku.th", i),
+			Prefix:      prefix,
+			Fname:       firstNames[rand.Intn(len(firstNames))],
+			Lname:       lastNames[rand.Intn(len(lastNames))],
+			RefType:     models.RefDepartment,
+			RefID:       "11001",
+			RoleID:      roleMap["STUDENT"],
+			DateOfBirth: time.Date(2003, time.Month(rand.Intn(12)+1), rand.Intn(28)+1, 0, 0, 0, 0, time.UTC),
+		})
 	}
 
-	for i := 1; i <= 20; i++ {
-		studentID := uuid.New()
-		randomRefID := deptRefIDs[rand.Intn(len(deptRefIDs))]
-
+	// นิสิตภาคอื่นๆ (ไฟฟ้า, เครื่องกล ฯลฯ)
+	for i := 1; i <= 10; i++ {
+		sid := uuid.New()
+		refID := deptRefIDs[1+rand.Intn(len(deptRefIDs)-1)] // เลือกภาคอื่นที่ไม่ใช่คอม
 		db.Create(&models.User{
-			UserID:      studentID,
-			Username:    fmt.Sprintf("b%d", 66000000+i),
-			Email:       fmt.Sprintf("std%d@ku.th", i),
+			UserID:      sid,
+			Username:    fmt.Sprintf("b%d", 66200000+i),
+			Email:       fmt.Sprintf("std.other%d@ku.th", i),
 			Prefix:      "นาย",
 			Fname:       firstNames[rand.Intn(len(firstNames))],
 			Lname:       lastNames[rand.Intn(len(lastNames))],
 			RefType:     models.RefDepartment,
-			RefID:       randomRefID,
+			RefID:       refID,
 			RoleID:      roleMap["STUDENT"],
-			DateOfBirth: time.Date(2004, 1, 1, 0, 0, 0, 0, time.UTC),
+			DateOfBirth: time.Date(2003, time.Month(rand.Intn(12)+1), rand.Intn(28)+1, 0, 0, 0, 0, time.UTC),
 		})
-
-		// Requests
-		for j := 0; j < rand.Intn(3); j++ {
-			rid := uuid.New()
-			createdAt := time.Now().Add(-time.Duration(rand.Intn(24*180)) * time.Hour)
-			db.Create(&models.Request{
-				RequestID: rid, CampusID: 1, RequestOwner: studentID,
-				AwardID: awardIDs[rand.Intn(len(awardIDs))],
-				Status:  statusPool[rand.Intn(len(statusPool))], CreatedAt: createdAt,
-			})
-			db.Create(&models.Attachment{
-				RequestID: rid, AttachmentID: uuid.New(), FileType: "application/pdf",
-				FileURL: "https://meepos.s3.ap-southeast-1.amazonaws.com/samples/General-Request.pdf",
-			})
-		}
 	}
 
-	// Add specific requests for the test user (pachara.pro@ku.th)
-	testUserRequests := 5
-	log.Printf("Creating %d requests for test user (pachara.pro@ku.th)...", testUserRequests)
+	// ========================================================================
+	// 10. สร้าง REQUESTS ที่สมจริง - มีคำขอค้างอยู่ทุก Stage ของ Flow
+	// ========================================================================
+	log.Println("📋 Creating realistic requests at every approval stage...")
 
-	// We need the UserID for pachara.pro which was created earlier but not captured in a variable
-	// We can query it or just rely on the fact that we created 'pachara.pro@ku.th' earlier
-	// Ideally we should have captured the UUID.
-	// Since we didn't, we will just query for it.
-	var testUser models.User
-	if err := db.Where("email = ?", "pachara.pro@ku.th").First(&testUser).Error; err == nil {
-		for k := 0; k < testUserRequests; k++ {
-			requestID := uuid.New()
-			randomStatus := statusPool[rand.Intn(len(statusPool))]
-			createdAt := time.Now().Add(-time.Duration(rand.Intn(24*30)) * time.Hour) // Last 30 days
+	now := time.Now()
+	sampleFileURL := "https://meepos.s3.ap-southeast-1.amazonaws.com/samples/General-Request.pdf"
 
-			db.Create(&models.Request{
-				RequestID:    requestID,
-				CampusID:     1,
-				RequestOwner: testUser.UserID,
-				AwardID:      awardIDs[rand.Intn(len(awardIDs))],
-				Status:       randomStatus,
-				CreatedAt:    createdAt,
-			})
-
-			db.Create(&models.Attachment{
-				RequestID:    requestID,
-				AttachmentID: uuid.New(),
-				FileType:     "application/pdf",
-				FileURL:      "https://storage.ku.th/files/transcript.pdf",
-				CreatedAt:    createdAt,
-			})
+	// Helper: สร้าง Request + Attachment + ApproveLog ตาม stage
+	createRequest := func(owner uuid.UUID, awardID uuid.UUID, status models.RequestStatus, daysAgo int, logs []models.ApproveLog) uuid.UUID {
+		rid := uuid.New()
+		createdAt := now.AddDate(0, 0, -daysAgo)
+		db.Create(&models.Request{
+			RequestID: rid, CampusID: 1, RequestOwner: owner,
+			AwardID: awardID, Status: status, CreatedAt: createdAt,
+		})
+		db.Create(&models.Attachment{
+			RequestID: rid, AttachmentID: uuid.New(),
+			FileType: "application/pdf", FileURL: sampleFileURL,
+			Label: "ภาพถ่าย", CreatedAt: createdAt,
+		})
+		db.Create(&models.Attachment{
+			RequestID: rid, AttachmentID: uuid.New(),
+			FileType: "application/pdf", FileURL: sampleFileURL,
+			Label: "SIGNED_BY_STUDENT", CreatedAt: createdAt,
+		})
+		for _, l := range logs {
+			l.RequestID = rid
+			db.Create(&l)
 		}
-	} else {
-		log.Printf("Warning: Test user not found for assigning requests: %v", err)
+		return rid
 	}
+
+	// --- A) Requests ของ test user (pachara.pro@ku.th) - มีหลาย status ---
+	log.Println("  → คำขอของ pachara.pro@ku.th (STUDENT)")
+
+	// A1: คำขอที่ COMPLETED (ผ่านครบทุกขั้นตอน)
+	createRequest(studentUID, awardIDs[0], models.StatusCompleted, 45, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "เอกสารครบ อนุมัติ", Time: now.AddDate(0, 0, -43)},
+		{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "ตรวจสอบแล้ว ส่งต่อคณบดี", Time: now.AddDate(0, 0, -40)},
+		{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -37)},
+		{ApproveID: uuid.New(), ApproverID: sdUID, Status: models.StatusPendingCommittee, Comment: "เอกสารครบถ้วน ส่งคณะกรรมการ", Time: now.AddDate(0, 0, -34)},
+		{ApproveID: uuid.New(), ApproverID: committeeHeadUID, Status: models.StatusPendingPresident, Comment: "คณะกรรมการมีมติอนุมัติ", Time: now.AddDate(0, 0, -30)},
+		{ApproveID: uuid.New(), ApproverID: presidentUID, Status: models.StatusCompleted, Comment: "อนุมัติโดยอธิการบดี", Time: now.AddDate(0, 0, -25)},
+	})
+
+	// A2: คำขอที่ค้างอยู่ที่ PENDING_HEAD (รอหัวหน้าภาค)
+	createRequest(studentUID, awardIDs[1], models.StatusPendingHead, 3, nil)
+
+	// A3: คำขอที่ค้างอยู่ที่ PENDING_VICEDEAN (ผ่าน Head แล้ว)
+	createRequest(studentUID, awardIDs[2], models.StatusPendingViceDean, 10, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "เอกสารถูกต้อง ส่งต่อ", Time: now.AddDate(0, 0, -8)},
+	})
+
+	// A4: คำขอที่ NEEDS_DOCS (SD ขอเอกสารเพิ่ม)
+	createRequest(studentUID, awardIDs[0], models.StatusNeedsDocs, 20, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -18)},
+		{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -16)},
+		{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -14)},
+		{ApproveID: uuid.New(), ApproverID: sdUID, Status: models.StatusNeedsDocs, Comment: "กรุณาแนบสำเนาบัตรประชาชนเพิ่มเติม", Time: now.AddDate(0, 0, -12)},
+	})
+
+	// A5: คำขอที่ REJECTED_BY_HEAD
+	createRequest(studentUID, awardIDs[3], models.StatusRejectedHead, 30, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusRejectedHead, Comment: "เอกสารไม่ครบตามเกณฑ์ กรุณายื่นใหม่", Time: now.AddDate(0, 0, -28)},
+	})
+
+	// --- B) Requests ค้างที่ PENDING_HEAD (Department Head จะเห็น) ---
+	log.Println("  → คำขอรอหัวหน้าภาค (PENDING_HEAD)")
+	for i := 0; i < 4; i++ {
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusPendingHead, rand.Intn(7)+1, nil)
+	}
+
+	// --- C) Requests ค้างที่ PENDING_VICEDEAN (Vice Dean จะเห็น) ---
+	log.Println("  → คำขอรอรองคณบดี (PENDING_VICEDEAN)")
+	for i := 4; i < 7; i++ {
+		daysAgo := rand.Intn(10) + 5
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusPendingViceDean, daysAgo, []models.ApproveLog{
+			{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "ตรวจสอบเอกสารแล้ว ส่งต่อรองคณบดี", Time: now.AddDate(0, 0, -(daysAgo - 2))},
+		})
+	}
+
+	// --- D) Requests ค้างที่ PENDING_DEAN (Dean จะเห็น) ---
+	log.Println("  → คำขอรอคณบดี (PENDING_DEAN)")
+	for i := 7; i < 10; i++ {
+		daysAgo := rand.Intn(10) + 8
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusPendingDean, daysAgo, []models.ApproveLog{
+			{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 2))},
+			{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "ตรวจสอบแล้ว อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 4))},
+		})
+	}
+
+	// --- E) Requests ค้างที่ PENDING_SD (SD จะเห็น) ---
+	log.Println("  → คำขอรอ SD ตรวจสอบ (PENDING_SD)")
+	for i := 10; i < 13; i++ {
+		daysAgo := rand.Intn(10) + 10
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusPendingSD, daysAgo, []models.ApproveLog{
+			{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 2))},
+			{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 4))},
+			{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "ลงนามแล้ว ส่ง SD", Time: now.AddDate(0, 0, -(daysAgo - 6))},
+		})
+	}
+
+	// --- F) Requests ค้างที่ PENDING_COMMITTEE (Committee Head จะเห็น) ---
+	log.Println("  → คำขอรอคณะกรรมการ (PENDING_COMMITTEE)")
+	for i := 13; i < 15; i++ {
+		daysAgo := rand.Intn(10) + 14
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusPendingCommittee, daysAgo, []models.ApproveLog{
+			{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 2))},
+			{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 4))},
+			{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "ลงนาม ส่ง SD", Time: now.AddDate(0, 0, -(daysAgo - 6))},
+			{ApproveID: uuid.New(), ApproverID: sdUID, Status: models.StatusPendingCommittee, Comment: "เอกสารถูกต้อง ส่งคณะกรรมการ", Time: now.AddDate(0, 0, -(daysAgo - 8))},
+		})
+	}
+
+	// --- G) Requests ค้างที่ PENDING_PRESIDENT (President จะเห็น) ---
+	log.Println("  → คำขอรออธิการบดี (PENDING_PRESIDENT)")
+	for i := 0; i < 3; i++ {
+		daysAgo := rand.Intn(5) + 18
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusPendingPresident, daysAgo, []models.ApproveLog{
+			{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 2))},
+			{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 4))},
+			{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "ลงนามแล้ว", Time: now.AddDate(0, 0, -(daysAgo - 6))},
+			{ApproveID: uuid.New(), ApproverID: sdUID, Status: models.StatusPendingCommittee, Comment: "ส่งคณะกรรมการ", Time: now.AddDate(0, 0, -(daysAgo - 8))},
+			{ApproveID: uuid.New(), ApproverID: committeeHeadUID, Status: models.StatusPendingPresident, Comment: "คณะกรรมการมีมติอนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 10))},
+		})
+	}
+
+	// --- H) Requests ที่ COMPLETED (ประวัติเก่า) ---
+	log.Println("  → คำขอที่ดำเนินการเสร็จสิ้น (COMPLETED)")
+	for i := 3; i < 8; i++ {
+		daysAgo := rand.Intn(30) + 40
+		createRequest(extraStudentIDs[i], awardIDs[rand.Intn(len(awardIDs))], models.StatusCompleted, daysAgo, []models.ApproveLog{
+			{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 3))},
+			{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 6))},
+			{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "ลงนามอนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 9))},
+			{ApproveID: uuid.New(), ApproverID: sdUID, Status: models.StatusPendingCommittee, Comment: "ส่งคณะกรรมการ", Time: now.AddDate(0, 0, -(daysAgo - 12))},
+			{ApproveID: uuid.New(), ApproverID: committeeHeadUID, Status: models.StatusPendingPresident, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -(daysAgo - 15))},
+			{ApproveID: uuid.New(), ApproverID: presidentUID, Status: models.StatusCompleted, Comment: "อนุมัติทุน", Time: now.AddDate(0, 0, -(daysAgo - 20))},
+		})
+	}
+
+	// --- I) Requests ที่ถูก REJECTED (ประวัติ) ---
+	log.Println("  → คำขอที่ถูกปฏิเสธ (REJECTED)")
+	createRequest(extraStudentIDs[8], awardIDs[1], models.StatusRejectedViceDean, 25, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -23)},
+		{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusRejectedViceDean, Comment: "ไม่ตรงเกณฑ์ของคณะ", Time: now.AddDate(0, 0, -21)},
+	})
+	createRequest(extraStudentIDs[9], awardIDs[2], models.StatusRejectedDean, 35, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -33)},
+		{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -31)},
+		{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusRejectedDean, Comment: "งบประมาณทุนหมดแล้ว", Time: now.AddDate(0, 0, -29)},
+	})
+
+	// --- J) Requests ที่ NEEDS_DOCS (SD ขอเอกสารเพิ่ม) ---
+	log.Println("  → คำขอที่รอเอกสารเพิ่มเติม (NEEDS_DOCS)")
+	createRequest(extraStudentIDs[10], awardIDs[0], models.StatusNeedsDocs, 8, []models.ApproveLog{
+		{ApproveID: uuid.New(), ApproverID: headUID, Status: models.StatusPendingViceDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -7)},
+		{ApproveID: uuid.New(), ApproverID: viceDeanUID, Status: models.StatusPendingDean, Comment: "อนุมัติ", Time: now.AddDate(0, 0, -6)},
+		{ApproveID: uuid.New(), ApproverID: deanUID, Status: models.StatusPendingSD, Comment: "ลงนาม", Time: now.AddDate(0, 0, -5)},
+		{ApproveID: uuid.New(), ApproverID: sdUID, Status: models.StatusNeedsDocs, Comment: "ขอใบรับรองผลการเรียนฉบับล่าสุด", Time: now.AddDate(0, 0, -3)},
+	})
+
+	log.Printf("✅ Seeded realistic data: 7 test users + 25 extra students + ~35 requests across all stages")
 }
