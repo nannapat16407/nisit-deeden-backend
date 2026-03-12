@@ -31,6 +31,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 	auth := api.Group("/auth")
 	auth.Get("/google", handler.Auth.Login)
 	auth.Get("/google/callback", handler.Auth.Callback)
+	auth.Get("/session", handler.Auth.SetSession)
 	auth.Post("/logout", handler.Auth.Logout)
 	auth.Get("/logout", handler.Auth.Logout)
 	auth.Get("/me", middlewares.OptionalAuthMiddleware(config.JWTSecret, encryptor), handler.Auth.GetUserInfo)

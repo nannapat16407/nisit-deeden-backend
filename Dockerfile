@@ -11,3 +11,5 @@ RUN go mod download
 COPY . .
 
 EXPOSE 8008
+
+CMD ["air"]

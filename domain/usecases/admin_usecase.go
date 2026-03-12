@@ -256,30 +256,36 @@ func (u *AdminUseCase) GetAllDepartmentsByFaculty(ctx context.Context, facultyID
 	for _, d := range depts {
 		campusID := d.Faculty.CampusID 
 
+		refID := fmt.Sprintf("%d%02d%02d", d.Faculty.CampusID, d.FacultyID, d.DepartmentID)
+
 		res = append(res, responses.DepartmentDetailResponse{
 			CampusID:       campusID,
 			FacultyID:      d.FacultyID,
 			DepartmentID:   d.DepartmentID,
 			DepartmentName: d.DepartmentName,
 			IsActive:       d.IsActive,
+			RefID:          refID,
 		})
 	}
 	return res, nil
 }
 
 func (u *AdminUseCase) GetDepartmentByID(ctx context.Context, facultyID, deptID int) (*responses.DepartmentDetailResponse, error) {
-	d, err := u.deptRepo.FindDepartmentByID(ctx, facultyID, deptID)
-	if err != nil {
-		return nil, err
-	}
+    d, err := u.deptRepo.FindDepartmentByID(ctx, facultyID, deptID)
+    if err != nil {
+        return nil, err
+    }
 
-	return &responses.DepartmentDetailResponse{
-		CampusID:       d.Faculty.CampusID,
-		FacultyID:      d.FacultyID,
-		DepartmentID:   d.DepartmentID,
-		DepartmentName: d.DepartmentName,
-		IsActive:       d.IsActive,
-	}, nil
+    refID := fmt.Sprintf("%d%02d%02d", d.Faculty.CampusID, d.FacultyID, d.DepartmentID)
+
+    return &responses.DepartmentDetailResponse{
+        CampusID:       d.Faculty.CampusID,
+        FacultyID:      d.FacultyID,
+        DepartmentID:   d.DepartmentID,
+        DepartmentName: d.DepartmentName,
+        IsActive:       d.IsActive,
+        RefID:          refID,
+    }, nil
 }
 
 func (u *AdminUseCase) UpdateDepartment(ctx context.Context, facultyID, deptID int, req requests.UpdateDepartmentRequest) error {
