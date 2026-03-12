@@ -1,0 +1,17 @@
+.env*
+.git
+.github
+.gitignore
+bin
+tmp
+docs
+nisit-deeden
+k8s
+k8s-backend.yaml
+postgres-bridge.yaml
+docker-compose.yaml
+Dockerfile
+Dockerfile.prod
+README.md
+Makefile
+.air.toml

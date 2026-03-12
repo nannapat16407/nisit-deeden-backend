@@ -1,0 +1,19 @@
+# ConfigMap for UAT environment (non-secret values only)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: default
+data:
+  ALLOWED_ORIGINS: "http://uat-kuis-award.local"
+  FRONTEND_URL: "http://uat-kuis-award.local"
+  GOOGLE_REDIRECT_URL: "https://8a2c-158-108-229-42.ngrok-free.app/api/auth/google/callback"
+  COOKIE_SAME_SITE: "Lax"
+  POSTGRES_HOST: "host.docker.internal"
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: "doggo"
+  POSTGRES_DB: "nisit-deeden-backend"
+  JWT_EXPIRATION: "168h"
+  JWT_ISSUER: "nisit-deeden-backend-uat"
+  AWS_REGION: "ap-southeast-1"
+  AWS_S3_BUCKET: "meepos"

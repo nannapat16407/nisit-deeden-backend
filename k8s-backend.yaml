@@ -1,0 +1,10 @@
+# ⚠️  DEPRECATED — use the environment-specific manifests instead:
+#
+#   UAT:  kubectl apply -f k8s/uat/
+#   Prod: kubectl apply -f k8s/prod/
+#
+# Before applying, create your secret.yaml from the template:
+#   cp k8s/uat/secret.yaml.example k8s/uat/secret.yaml
+#   # edit secret.yaml with real values
+#   kubectl apply -f k8s/uat/secret.yaml
+#   kubectl apply -f k8s/uat/

@@ -1,7 +1,7 @@
 package rest
 
 import (
-	"log"
+	"net/url"
 
 	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
@@ -37,12 +37,16 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to generate state"})
 	}
 
-	if err := middlewares.SetStateCookie(c, state, h.encryptor); err != nil {
+	sameSite := "Lax"
+	if h.config.CookieSameSite != "" {
+		sameSite = h.config.CookieSameSite
+	}
+	if err := middlewares.SetStateCookie(c, state, h.encryptor, sameSite); err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to set state cookie"})
 	}
 
 	authURL := h.authUseCase.GetGoogleAuthURL(state)
-	return c.JSON(fiber.Map{"url": authURL})
+	return c.Redirect(authURL, 302)
 }
 
 // GET /auth/google/callback
@@ -66,13 +70,45 @@ func (h *AuthHandler) Callback(c *fiber.Ctx) error {
 		return c.Redirect(h.config.FrontendURL+"/login?error=auth_failed")
 	}
 
-	log.Printf("🔑 RAW JWT TOKEN: %s", authResponse.Token)
-
-	if err := middlewares.SetAuthCookie(c, authResponse.Token, h.encryptor); err != nil {
-		return c.Redirect(h.config.FrontendURL+"/login?error=cookie_failed")
+	encrypted, err := h.encryptor.Encrypt(authResponse.Token)
+	if err != nil {
+		return c.Redirect(h.config.FrontendURL + "/login?error=token_encrypt_failed")
 	}
 
-	return c.Redirect(h.config.FrontendURL+"/callback?status=success")
+	return c.Redirect(h.config.FrontendURL + "/api/auth/session?token=" + url.QueryEscape(encrypted))
+}
+
+// GET /auth/session — bridge endpoint: receives encrypted JWT via query param,
+// sets HttpOnly cookie on the frontend domain (kuis-award.local), then redirects.
+// The cookie is set without Secure flag since kuis-award.local is HTTP.
+func (h *AuthHandler) SetSession(c *fiber.Ctx) error {
+	encrypted := c.Query("token")
+	if encrypted == "" {
+		return c.Redirect(h.config.FrontendURL + "/login?error=missing_token")
+	}
+
+	token, err := h.encryptor.Decrypt(encrypted)
+	if err != nil {
+		return c.Redirect(h.config.FrontendURL + "/login?error=invalid_token")
+	}
+
+	reEncrypted, err := h.encryptor.Encrypt(token)
+	if err != nil {
+		return c.Redirect(h.config.FrontendURL + "/login?error=cookie_failed")
+	}
+
+	isSecure := c.Protocol() == "https"
+	c.Cookie(&fiber.Cookie{
+		Name:     "pf_auth",
+		Value:    reEncrypted,
+		Path:     "/",
+		MaxAge:   7 * 24 * 60 * 60,
+		HTTPOnly: true,
+		Secure:   isSecure,
+		SameSite: "Lax",
+	})
+
+	return c.Redirect("/callback?status=success")
 }
 
 // GET /auth/me
