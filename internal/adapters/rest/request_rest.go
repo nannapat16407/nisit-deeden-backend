@@ -53,7 +53,7 @@ func (h *RequestHandler) DeanReview(c *fiber.Ctx) error {
 
 	action := c.FormValue("action")
 	comment := c.FormValue("comment")
-	file, _ := c.FormFile("SIGNED_BY_DEAN")
+	file, _ := c.FormFile("ใบสมัครที่ลงนามโดยคณบดี")
 
 	dto := requests.DeanReviewRequest{
 		Action:  requests.ReviewAction(action),
