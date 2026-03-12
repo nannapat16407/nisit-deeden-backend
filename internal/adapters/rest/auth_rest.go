@@ -52,7 +52,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 // GET /auth/google/callback
 // State is validated from query param (encrypted), not cookie, so callback works when it hits ngrok.
 func (h *AuthHandler) Callback(c *fiber.Ctx) error {
-	log.Printf("[Callback] HIT — code=%q state_len=%d", c.Query("code") != "", len(c.Query("state")))
+	log.Printf("[Callback] HIT — hasCode=%t state_len=%d", c.Query("code") != "", len(c.Query("state")))
 
 	code := c.Query("code")
 	stateFromQuery := c.Query("state")
