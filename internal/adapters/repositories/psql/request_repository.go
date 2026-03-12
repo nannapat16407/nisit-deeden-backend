@@ -281,6 +281,18 @@ func (r *RequestRepository) UpdateStatusByPeriod(ctx context.Context, periodID u
         Update("status", toStatus).Error
 }
 
+func (r *RequestRepository) UpdatePresidentStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error {
+	return r.db.WithContext(ctx).Exec(`
+		UPDATE "Request" r
+		SET status = ?
+		FROM "Award" a
+		WHERE r.award_id = a.award_id
+		  AND r.campus_id = a.campus_id
+		  AND a.period_id = ?
+		  AND r.status = ?
+	`, toStatus, periodID, fromStatus).Error
+}
+
 func (r *RequestRepository) GetByRefIDPrefix(ctx context.Context, prefix string, status models.RequestStatus) ([]*models.Request, error) {
     var requests []*models.Request
     
