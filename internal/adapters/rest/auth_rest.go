@@ -1,7 +1,9 @@
 package rest
 
 import (
+	"log"
 	"net/url"
+	"strings"
 
 	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
@@ -31,73 +33,87 @@ func ProvideAuthHandler(
 }
 
 // GET /auth/google
+// State is passed encrypted in the URL (not cookie) so callback works when it hits ngrok (different domain).
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
-	state, err := middlewares.GenerateState()
+	stateRaw, err := middlewares.GenerateState()
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to generate state"})
 	}
 
-	sameSite := "Lax"
-	if h.config.CookieSameSite != "" {
-		sameSite = h.config.CookieSameSite
-	}
-	if err := middlewares.SetStateCookie(c, state, h.encryptor, sameSite); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to set state cookie"})
+	stateEncrypted, err := h.encryptor.Encrypt(stateRaw)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to encrypt state"})
 	}
 
-	authURL := h.authUseCase.GetGoogleAuthURL(state)
+	authURL := h.authUseCase.GetGoogleAuthURL(stateEncrypted)
 	return c.Redirect(authURL, 302)
 }
 
 // GET /auth/google/callback
+// State is validated from query param (encrypted), not cookie, so callback works when it hits ngrok.
 func (h *AuthHandler) Callback(c *fiber.Ctx) error {
+	log.Printf("[Callback] HIT — code=%q state_len=%d", c.Query("code") != "", len(c.Query("state")))
+
 	code := c.Query("code")
 	stateFromQuery := c.Query("state")
 
 	if code == "" || stateFromQuery == "" {
-		return c.Redirect(h.config.FrontendURL+"/login?error=missing_params")
+		log.Printf("[Callback] FAIL missing params — code=%t state=%t", code == "", stateFromQuery == "")
+		return c.Redirect(h.config.FrontendURL + "/login?error=missing_params")
 	}
 
-	stateFromCookie, err := middlewares.GetStateCookie(c, h.encryptor)
-	if err != nil || stateFromCookie != stateFromQuery {
-		middlewares.ClearStateCookie(c)
-		return c.Redirect(h.config.FrontendURL+"/login?error=invalid_state")
+	stateDecrypted, err := h.encryptor.Decrypt(stateFromQuery)
+	if err != nil {
+		log.Printf("[Callback] FAIL decrypt state: %v", err)
+		return c.Redirect(h.config.FrontendURL + "/login?error=invalid_state")
 	}
+	_ = stateDecrypted
 
-	middlewares.ClearStateCookie(c)
 	authResponse, err := h.authUseCase.HandleGoogleCallback(c.Context(), code)
 	if err != nil {
-		return c.Redirect(h.config.FrontendURL+"/login?error=auth_failed")
+		log.Printf("[Callback] FAIL HandleGoogleCallback: %v", err)
+		return c.Redirect(h.config.FrontendURL + "/login?error=auth_failed")
 	}
+	log.Printf("[Callback] OK — got JWT (len=%d)", len(authResponse.Token))
 
 	encrypted, err := h.encryptor.Encrypt(authResponse.Token)
 	if err != nil {
+		log.Printf("[Callback] FAIL encrypt token: %v", err)
 		return c.Redirect(h.config.FrontendURL + "/login?error=token_encrypt_failed")
 	}
 
-	return c.Redirect(h.config.FrontendURL + "/api/auth/session?token=" + url.QueryEscape(encrypted))
+	redirectURL := h.config.FrontendURL + "/api/auth/session?token=" + url.QueryEscape(encrypted)
+	log.Printf("[Callback] Redirecting to SetSession: %s", redirectURL[:min(len(redirectURL), 120)])
+	return c.Redirect(redirectURL)
 }
 
 // GET /auth/session — bridge endpoint: receives encrypted JWT via query param,
 // sets HttpOnly cookie on the frontend domain (kuis-award.local), then redirects.
-// The cookie is set without Secure flag since kuis-award.local is HTTP.
+// Secure is set from FRONTEND_URL (https → true) so HTTP frontends get a non-Secure cookie.
 func (h *AuthHandler) SetSession(c *fiber.Ctx) error {
+	log.Printf("[SetSession] HIT — token_len=%d host=%s protocol=%s", len(c.Query("token")), c.Hostname(), c.Protocol())
+
 	encrypted := c.Query("token")
 	if encrypted == "" {
+		log.Printf("[SetSession] FAIL missing token")
 		return c.Redirect(h.config.FrontendURL + "/login?error=missing_token")
 	}
 
 	token, err := h.encryptor.Decrypt(encrypted)
 	if err != nil {
+		log.Printf("[SetSession] FAIL decrypt: %v", err)
 		return c.Redirect(h.config.FrontendURL + "/login?error=invalid_token")
 	}
+	log.Printf("[SetSession] Token decrypted OK (len=%d)", len(token))
 
 	reEncrypted, err := h.encryptor.Encrypt(token)
 	if err != nil {
+		log.Printf("[SetSession] FAIL re-encrypt: %v", err)
 		return c.Redirect(h.config.FrontendURL + "/login?error=cookie_failed")
 	}
 
-	isSecure := c.Protocol() == "https"
+	isSecure := strings.HasPrefix(strings.ToLower(h.config.FrontendURL), "https://")
+	log.Printf("[SetSession] Setting pf_auth cookie — Secure=%t SameSite=Lax value_len=%d", isSecure, len(reEncrypted))
 	c.Cookie(&fiber.Cookie{
 		Name:     "pf_auth",
 		Value:    reEncrypted,
@@ -108,7 +124,9 @@ func (h *AuthHandler) SetSession(c *fiber.Ctx) error {
 		SameSite: "Lax",
 	})
 
-	return c.Redirect("/callback?status=success")
+	redirectTo := h.config.FrontendURL + "/callback?status=success"
+	log.Printf("[SetSession] Redirecting to: %s", redirectTo)
+	return c.Redirect(redirectTo)
 }
 
 // GET /auth/me

@@ -73,7 +73,13 @@ func ProvideConfig() *Config {
 	}
 
 	// viper squash + BindEnv doesn't always work for nested structs.
-	// Manually override from env vars when present.
+	// Manually override from env vars when present (env wins over .env file).
+	if v := os.Getenv("FRONTEND_URL"); v != "" {
+		config.FrontendURL = v
+	}
+	if v := os.Getenv("ALLOWED_ORIGINS"); v != "" {
+		config.AllowedOrigins = v
+	}
 	if v := os.Getenv("GOOGLE_CLIENT_ID"); v != "" {
 		config.GoogleOAuth.ClientID = v
 	}
