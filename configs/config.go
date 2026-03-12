@@ -73,7 +73,6 @@ func ProvideConfig() *Config {
 	}
 
 	// viper squash + BindEnv doesn't always work for nested structs.
-	// Manually override from env vars when present (env wins over .env file).
 	if v := os.Getenv("FRONTEND_URL"); v != "" {
 		config.FrontendURL = v
 	}
