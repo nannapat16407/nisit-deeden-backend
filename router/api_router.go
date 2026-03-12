@@ -1,9 +1,9 @@
 package router
 
 import (
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"
 	"github.com/gofiber/fiber/v2"
 )
 

@@ -1,11 +1,11 @@
 package psql
 
 import (
-    "context"
-    "fmt"
+	"context"
+	"fmt"
 
-    "github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
-    "gorm.io/gorm"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"gorm.io/gorm"
 )
 
 type CampusRepository struct {

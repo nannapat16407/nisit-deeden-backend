@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/wire"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/router"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/wire"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/router"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 )

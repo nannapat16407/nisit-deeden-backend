@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
 	"github.com/google/uuid"
 )
 

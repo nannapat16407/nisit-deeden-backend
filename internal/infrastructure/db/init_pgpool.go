@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

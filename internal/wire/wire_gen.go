@@ -7,12 +7,12 @@
 package wire
 
 import (
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
-	"github.com/472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
+	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
 )
 
 // Injectors from wire.go:
