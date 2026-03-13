@@ -20,6 +20,7 @@ func RegisterApiRouter(app *fiber.App, handler *rest.Handler, config *configs.Co
 		return c.Status(fiber.StatusOK).JSON(fiber.Map{
 			"status":  "OK",
 			"message": "API is running",
+			"code": "K78L",
 			"success": true,
 		})
 	})
