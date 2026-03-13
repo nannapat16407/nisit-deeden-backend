@@ -7,7 +7,7 @@ metadata:
 data:
   ALLOWED_ORIGINS: "http://kuis-award.local"
   FRONTEND_URL: "http://kuis-award.local"
-  GOOGLE_REDIRECT_URL: "https://8a2c-158-108-229-42.ngrok-free.app/api/auth/google/callback"
+  GOOGLE_REDIRECT_URL: "https://7c9c-158-108-229-42.ngrok-free.app/api/auth/google/callback"
   COOKIE_SAME_SITE: "Lax"
   POSTGRES_HOST: "host.docker.internal"
   POSTGRES_PORT: "5432"

@@ -33,8 +33,6 @@ services:
     ports:
       - "8008:8008"
     working_dir: /app
-    volumes:
-      - .:/app
     command: ["air", "-c", ".air.toml"]
 
 volumes:
