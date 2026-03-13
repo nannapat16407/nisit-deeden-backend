@@ -284,7 +284,7 @@ func runMassiveSeed(db *gorm.DB) {
 		extraStudentIDs = append(extraStudentIDs, sid)
 		prefix := "นาย"
 		if i%3 == 0 {
-			prefix = "นางสาว"
+			prefix = "นางสาว" 
 		}
 		db.Create(&models.User{
 			UserID:      sid,
