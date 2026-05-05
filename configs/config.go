@@ -20,6 +20,7 @@ type Config struct {
 	BucketName            string `mapstructure:"AWS_S3_BUCKET"`
 	AWS_ACCESS_KEY_ID     string `mapstructure:"AWS_ACCESS_KEY_ID"`
 	AWS_SECRET_ACCESS_KEY string `mapstructure:"AWS_SECRET_ACCESS_KEY"`
+	AWSEndpointURL        string `mapstructure:"AWS_ENDPOINT_URL"`
 	FrontendURL           string `mapstructure:"FRONTEND_URL"`
 	AllowedOrigins        string `mapstructure:"ALLOWED_ORIGINS"`
 	CookieSameSite        string `mapstructure:"COOKIE_SAME_SITE"`
@@ -62,7 +63,7 @@ func ProvideConfig() *Config {
 		"FRONTEND_URL", "ALLOWED_ORIGINS", "COOKIE_SAME_SITE",
 		"JWT_SECRET", "JWT_EXPIRATION", "JWT_ISSUER",
 		"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URL",
-		"AWS_REGION", "AWS_S3_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+		"AWS_REGION", "AWS_S3_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_ENDPOINT_URL",
 		"SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM",
 	} {
 		viper.BindEnv(key) //nolint:errcheck

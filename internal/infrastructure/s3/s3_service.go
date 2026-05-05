@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"mime/multipart"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
+	"github.com/nannapat16407/nisit-deeden-backend/configs"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -33,7 +33,8 @@ func ProvideS3Service(appCfg *configs.Config) (S3Service, error) {
 		return nil, fmt.Errorf("AWS_S3_BUCKET is missing in .env file")
 	}
 
-	cfg, err := config.LoadDefaultConfig(ctx,
+	var opts []func(*config.LoadOptions) error
+	opts = append(opts,
 		config.WithRegion(region),
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			appCfg.AWS_ACCESS_KEY_ID,
@@ -41,12 +42,22 @@ func ProvideS3Service(appCfg *configs.Config) (S3Service, error) {
 			"",
 		)),
 	)
+
+	cfg, err := config.LoadDefaultConfig(ctx, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("unable to load AWS SDK config: %w", err)
 	}
 
+	var s3Opts []func(*s3.Options)
+	if appCfg.AWSEndpointURL != "" {
+		s3Opts = append(s3Opts, func(o *s3.Options) {
+			o.BaseEndpoint = aws.String(appCfg.AWSEndpointURL)
+			o.UsePathStyle = true
+		})
+	}
+
 	return &s3Service{
-		client: s3.NewFromConfig(cfg),
+		client: s3.NewFromConfig(cfg, s3Opts...),
 		bucket: bucketName,
 		region: region,
 	}, nil

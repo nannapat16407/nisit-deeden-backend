@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/wire"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/router"
+	"github.com/nannapat16407/nisit-deeden-backend/configs"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/wire"
+	"github.com/nannapat16407/nisit-deeden-backend/router"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 )
@@ -27,12 +27,12 @@ func main() {
 
 	// Cors config
 	app.Use(cors.New(cors.Config{
-		AllowMethods: "GET,POST,PUT,DELETE,PATCH",
-		AllowOrigins:  cfg.FrontendURL,
-		AllowHeaders: "Origin, Content-Type, Accept, Authorization, Cookie, Set-Cookie",
+		AllowMethods:     "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+		AllowOrigins:     cfg.FrontendURL,
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, Cookie, Set-Cookie, ngrok-skip-browser-warning",
 		AllowCredentials: true,
 		ExposeHeaders:    "Set-Cookie",
-		MaxAge:           86400, // 24 hours
+		MaxAge:           86400,
 	}))
 
 	router.RegisterApiRouter(app, handler, cfg)

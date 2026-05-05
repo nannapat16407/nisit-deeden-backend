@@ -8,12 +8,12 @@ import (
 
 	"time"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/models"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/repositories"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/requests"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/responses"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/infrastructure/s3"
+	"github.com/nannapat16407/nisit-deeden-backend/utils"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

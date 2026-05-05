@@ -1,4 +1,4 @@
-module github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo
+module github.com/nannapat16407/nisit-deeden-backend
 
 go 1.25.1
 

@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/migrations"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/infrastructure/migrations"
 )
 
 func main() { initMigrationCommand() }

@@ -4,7 +4,7 @@
 package wire
 
 import (
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/adapters/rest"
 	"github.com/google/wire"
 )
 

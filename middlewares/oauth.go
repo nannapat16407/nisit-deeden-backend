@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -267,10 +268,17 @@ func OptionalAuthMiddleware(jwtSecret string, encryptor *CookieEncryptor) fiber.
 		var tokenString string
 
 		// Try to get token from cookie first
-		if encrypted := c.Cookies(AuthCookieName); encrypted != "" {
+		encrypted := c.Cookies(AuthCookieName)
+		log.Printf("[OptionalAuth] path=%s cookie_len=%d origin=%s", c.Path(), len(encrypted), c.Get("Origin"))
+		if encrypted != "" {
 			if decrypted, err := encryptor.Decrypt(encrypted); err == nil {
 				tokenString = decrypted
+				log.Printf("[OptionalAuth] cookie decrypted OK, jwt_len=%d", len(tokenString))
+			} else {
+				log.Printf("[OptionalAuth] cookie decrypt FAILED: %v", err)
 			}
+		} else {
+			log.Printf("[OptionalAuth] no cookie found, all_cookies: %s", c.Get("Cookie"))
 		}
 
 		// If no cookie, try Authorization header
@@ -286,6 +294,9 @@ func OptionalAuthMiddleware(jwtSecret string, encryptor *CookieEncryptor) fiber.
 			if claims, err := ValidateJWT(tokenString, jwtSecret); err == nil {
 				c.Locals("user", claims)
 				c.Locals("user_id", claims.UserID)
+				log.Printf("[OptionalAuth] JWT valid — user_id=%s email=%s", claims.UserID, claims.Email)
+			} else {
+				log.Printf("[OptionalAuth] JWT invalid: %v", err)
 			}
 		}
 
@@ -299,7 +310,9 @@ func RequiredAuthMiddleware(jwtSecret string, encryptor *CookieEncryptor) fiber.
 		var tokenString string
 
 		// Try to get token from cookie first
-		if encrypted := c.Cookies(AuthCookieName); encrypted != "" {
+		encrypted := c.Cookies(AuthCookieName)
+		log.Printf("[RequiredAuth] path=%s cookie_len=%d origin=%s", c.Path(), len(encrypted), c.Get("Origin"))
+		if encrypted != "" {
 			if decrypted, err := encryptor.Decrypt(encrypted); err == nil {
 				tokenString = decrypted
 			}

@@ -3,8 +3,8 @@ package usecases
 import (
 	"context"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/repositories"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/responses"
 )
 
 type UniversityUseCase struct {

@@ -3,13 +3,13 @@ package wire
 import (
 	"github.com/google/wire"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/repositories"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/repositories/psql"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/db"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/infrastructure/s3"
+	"github.com/nannapat16407/nisit-deeden-backend/configs"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/repositories"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/usecases"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/adapters/repositories/psql"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/adapters/rest"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/infrastructure/db"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/infrastructure/s3"
 )
 
 var ConfigSet = wire.NewSet(

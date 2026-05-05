@@ -5,10 +5,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"
+	"github.com/nannapat16407/nisit-deeden-backend/configs"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/requests"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/usecases"
+	"github.com/nannapat16407/nisit-deeden-backend/middlewares"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
@@ -82,7 +82,7 @@ func (h *AuthHandler) Callback(c *fiber.Ctx) error {
 		return c.Redirect(h.config.FrontendURL + "/login?error=token_encrypt_failed")
 	}
 
-	redirectURL := h.config.FrontendURL + "/api/auth/session?token=" + url.QueryEscape(encrypted)
+	redirectURL := c.BaseURL() + "/api/auth/session?token=" + url.QueryEscape(encrypted)
 	log.Printf("[Callback] Redirecting to SetSession: %s", redirectURL[:min(len(redirectURL), 120)])
 	return c.Redirect(redirectURL)
 }

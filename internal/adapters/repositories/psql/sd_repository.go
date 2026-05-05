@@ -2,9 +2,10 @@ package psql
 
 import (
 	"context"
+	"errors"
 	"time"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/models"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/models"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -90,18 +91,21 @@ func (r *SDRepository) FindAwardsByCampus(ctx context.Context, campusID int) ([]
 
 func (r *SDRepository) GetCurrentPeriodWithAwards(ctx context.Context, campusID int) (*models.Period, error) {
     var period models.Period
-    
+
     err := r.db.WithContext(ctx).
         Preload("Awards", "is_active = ?", true).
         Preload("Awards.Campus").
-        Where("? BETWEEN period_start AND period_end AND (campus_id = ? OR campus_id = 0)", 
+        Where("? BETWEEN period_start AND period_end AND (campus_id = ? OR campus_id = 0)",
             time.Now(), campusID).
         First(&period).Error
 
+    if errors.Is(err, gorm.ErrRecordNotFound) {
+        return nil, nil
+    }
     if err != nil {
         return nil, err
     }
-    
+
     return &period, nil
 }
 

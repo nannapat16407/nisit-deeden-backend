@@ -4,10 +4,10 @@ import (
 	"mime/multipart"
 	"strconv"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/requests"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/responses"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/domain/usecases"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/utils"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/requests"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/responses"
+	"github.com/nannapat16407/nisit-deeden-backend/domain/usecases"
+	"github.com/nannapat16407/nisit-deeden-backend/utils"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
@@ -183,6 +183,11 @@ func (h *StudentHandler) GetCurrentPeriodAwards(c *fiber.Ctx) error {
 	response, err := h.useCase.GetCurrentPeriodAwards(c.UserContext(), userID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+	if response == nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"message": "ไม่มีช่วงเวลาการสมัครที่เปิดอยู่ในขณะนี้",
+		})
 	}
 
 	return c.JSON(fiber.Map{

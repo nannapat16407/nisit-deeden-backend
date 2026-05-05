@@ -1,9 +1,9 @@
 package router
 
 import (
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/adapters/rest"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/middlewares"
+	"github.com/nannapat16407/nisit-deeden-backend/configs"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/adapters/rest"
+	"github.com/nannapat16407/nisit-deeden-backend/middlewares"
 	"github.com/gofiber/fiber/v2"
 )
 

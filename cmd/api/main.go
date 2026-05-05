@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/configs"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/internal/wire"
-	"github.com/BKN-CS-472-68-AgileDevOps/p2-final-project-backend-doggo/router"
+	"github.com/nannapat16407/nisit-deeden-backend/configs"
+	"github.com/nannapat16407/nisit-deeden-backend/internal/wire"
+	"github.com/nannapat16407/nisit-deeden-backend/router"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 )
