@@ -18,9 +18,11 @@ type S3Service interface {
 }
 
 type s3Service struct {
-	client *s3.Client
-	bucket string
-	region string
+	client            *s3.Client
+	bucket            string
+	region            string
+	endpointURL       string
+	publicEndpointURL string
 }
 
 func ProvideS3Service(appCfg *configs.Config) (S3Service, error) {
@@ -57,9 +59,11 @@ func ProvideS3Service(appCfg *configs.Config) (S3Service, error) {
 	}
 
 	return &s3Service{
-		client: s3.NewFromConfig(cfg, s3Opts...),
-		bucket: bucketName,
-		region: region,
+		client:            s3.NewFromConfig(cfg, s3Opts...),
+		bucket:            bucketName,
+		region:            region,
+		endpointURL:       appCfg.AWSEndpointURL,
+		publicEndpointURL: appCfg.AWSPublicEndpointURL,
 	}, nil
 }
 
@@ -85,6 +89,16 @@ func (s *s3Service) UploadFile(ctx context.Context, file *multipart.FileHeader, 
         return "", fmt.Errorf("failed to upload to S3: %w", err)
     }
 
-    location := fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucket, s.region, key)
+    publicURL := s.publicEndpointURL
+    if publicURL == "" {
+        publicURL = s.endpointURL
+    }
+
+    var location string
+    if publicURL != "" {
+        location = fmt.Sprintf("%s/%s/%s", publicURL, s.bucket, key)
+    } else {
+        location = fmt.Sprintf("https://%s.s3.%s.amazonaws.com/%s", s.bucket, s.region, key)
+    }
     return location, nil
 }

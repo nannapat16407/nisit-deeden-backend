@@ -86,8 +86,8 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 4. PERIODS (4 ช่วงเวลา: อดีต 2, ปัจจุบัน 1, อนาคต 1)
 	now := time.Now()
-	pastCommitteeFileURL := "https://meepos.s3.ap-southeast-1.amazonaws.com/periods/committee/committee-approval.pdf"
-	pastPresidentFileURL := "https://meepos.s3.ap-southeast-1.amazonaws.com/periods/president/president-approval.pdf"
+	pastCommitteeFileURL := "http://localhost:9000/nisit-deeden-dev/periods/committee/committee-approval.pdf"
+	pastPresidentFileURL := "http://localhost:9000/nisit-deeden-dev/periods/president/president-approval.pdf"
 
 	pastPeriod1ID := uuid.New()
 	pastPeriod2ID := uuid.New()
@@ -197,6 +197,29 @@ func runMassiveSeed(db *gorm.DB) {
 		}
 	}
 
+	templateBase := "http://localhost:9000/nisit-deeden-dev/awards/templates"
+	awardTemplateMap := map[string]string{
+		"ผลการเรียนดีเด่น":       "academic-excellence.pdf",
+		"นักกิจกรรม":             "science-activity.pdf",
+		"วิจัยพื้นฐาน":            "basic-research.pdf",
+		"ความเป็นเลิศทางวิชาการ":  "academic-excellence-2567.pdf",
+		"พัฒนาทักษะ":             "science-skill-development.pdf",
+		"โครงงานดีเด่น":          "outstanding-project.pdf",
+		"ความประพฤติดีเด่น":      "behavior-award.pdf",
+		"นวัตกรรม":               "innovation-award.pdf",
+		"ผู้นำเยาวชน":            "science-youth-leader.pdf",
+		"สร้างสรรค์นวัตกรรม":     "creative-innovation.pdf",
+		"นักวิจัยรุ่นใหม่":       "young-researcher.pdf",
+	}
+	resolveTemplateURL := func(name string) string {
+		for keyword, file := range awardTemplateMap {
+			if strings.Contains(name, keyword) {
+				return fmt.Sprintf("%s/%s", templateBase, file)
+			}
+		}
+		return ""
+	}
+
 	createAward := func(periodID uuid.UUID, name string, active bool) uuid.UUID {
 		id := uuid.New()
 		db.Create(&models.Award{
@@ -207,7 +230,7 @@ func runMassiveSeed(db *gorm.DB) {
 			IsActive:        active,
 			Description:     buildAwardDescription(name),
 			PeriodID:        periodID,
-			TemplateFileURL: "https://meepos.s3.ap-southeast-1.amazonaws.com/awards/templates/General-Request.pdf",
+			TemplateFileURL: resolveTemplateURL(name),
 			RequirementJSON: requirementJSON,
 		})
 		return id
@@ -438,7 +461,7 @@ func runMassiveSeed(db *gorm.DB) {
 	// ========================================================================
 	log.Println("📋 Creating requests by period and required statuses...")
 
-	sampleFileURL := "https://meepos.s3.ap-southeast-1.amazonaws.com/samples/General-Request.pdf"
+	sampleFileURL := "http://localhost:9000/nisit-deeden-dev/samples/General-Request.pdf"
 	studentPool := append([]uuid.UUID{studentUID}, extraStudentIDs...)
 
 	// Helper: สร้าง Request + Attachment + ApproveLog โดยกำหนด createdAt ตรงกับ period
