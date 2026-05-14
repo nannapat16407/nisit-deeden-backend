@@ -26,7 +26,7 @@ func ProvideUploadUseCase(periodRepo repositories.PeriodRepository, requestRepo 
 	}
 }
 
-func (u *UploadUseCase) UploadPeriodFile(ctx context.Context, periodID uuid.UUID, file *multipart.FileHeader, fileType string) (string, error) {
+func (u *UploadUseCase) UploadPeriodFile(ctx context.Context, periodID uuid.UUID, file *multipart.FileHeader, fileType string, userID uuid.UUID) (string, error) {
     var folder, dbField string
     if fileType == "committee" {
         folder = "reports/committee"
@@ -48,7 +48,7 @@ func (u *UploadUseCase) UploadPeriodFile(ctx context.Context, periodID uuid.UUID
     }
 
     if fileType == "president" {
-        err := u.requestRepo.UpdatePresidentStatusByPeriod(ctx, periodID, "PENDING_PRESIDENT", "COMPLETED")
+        err := u.requestRepo.UpdatePresidentStatusByPeriod(ctx, periodID, "PENDING_PRESIDENT", "COMPLETED", userID, "อนุมัติโดยอธิการบดี")
         if err != nil {
             return "", fmt.Errorf("อัปโหลดไฟล์สำเร็จแต่ไม่สามารถอัปเดตสถานะใบคำร้องได้: %w", err)
         }

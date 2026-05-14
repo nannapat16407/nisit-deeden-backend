@@ -281,16 +281,44 @@ func (r *RequestRepository) UpdateStatusByPeriod(ctx context.Context, periodID u
         Update("status", toStatus).Error
 }
 
-func (r *RequestRepository) UpdatePresidentStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error {
-	return r.db.WithContext(ctx).Exec(`
-		UPDATE "Request" r
-		SET status = ?
-		FROM "Award" a
-		WHERE r.award_id = a.award_id
-			AND r.campus_id = a.campus_id
-			AND a.period_id = ?
-			AND r.status = ?
-	`, toStatus, periodID, fromStatus).Error
+func (r *RequestRepository) UpdatePresidentStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string, approverID uuid.UUID, comment string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var requestIDs []uuid.UUID
+		if err := tx.Model(&models.Request{}).
+			Select("Request.request_id").
+			Joins(`JOIN "Award" a ON "Request".award_id = a.award_id AND "Request".campus_id = a.campus_id`).
+			Where("a.period_id = ? AND Request.status = ?", periodID, fromStatus).
+			Pluck("request_id", &requestIDs).Error; err != nil {
+			return err
+		}
+
+		if len(requestIDs) == 0 {
+			return nil
+		}
+
+		if err := tx.Model(&models.Request{}).
+			Where("request_id IN ?", requestIDs).
+			Update("status", toStatus).Error; err != nil {
+			return err
+		}
+
+		now := time.Now()
+		for _, reqID := range requestIDs {
+			log := models.ApproveLog{
+				ApproveID:  uuid.New(),
+				ApproverID: approverID,
+				RequestID:  reqID,
+				Status:     models.RequestStatus(toStatus),
+				Comment:    comment,
+				Time:       now,
+			}
+			if err := tx.Create(&log).Error; err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 func (r *RequestRepository) GetByRefIDPrefix(ctx context.Context, prefix string, status models.RequestStatus) ([]*models.Request, error) {

@@ -20,7 +20,7 @@ type RequestRepository interface {
 	FindRequestByID(ctx context.Context, requestID uuid.UUID) (*models.Request, error)
 	UpdateResubmitRequest(ctx context.Context, requestID uuid.UUID, attachments []models.Attachment, userID uuid.UUID) error
 	UpdateStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error
-	UpdatePresidentStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string) error
+	UpdatePresidentStatusByPeriod(ctx context.Context, periodID uuid.UUID, fromStatus string, toStatus string, approverID uuid.UUID, comment string) error
 	GetByRefIDPrefix(ctx context.Context, refIDPrefix string, status models.RequestStatus) ([]*models.Request, error)
 	GetRequestsByCampus(ctx context.Context, campusID int) ([]*models.Request, error)
 }
