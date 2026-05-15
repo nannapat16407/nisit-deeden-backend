@@ -122,8 +122,8 @@ func runMassiveSeed(db *gorm.DB) {
 		PeriodID:         currentPeriodID,
 		AcademicYear:     2568,
 		Semester:         2,
-		PeriodStart:      time.Date(2026, 1, 29, 12, 37, 47, 0, time.UTC),
-		PeriodEnd:        time.Date(2026, 4, 28, 12, 37, 47, 0, time.UTC),
+		PeriodStart:      time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC),
+		PeriodEnd:        time.Date(2026, 8, 31, 23, 59, 59, 0, time.UTC),
 		CampusID:         1,
 		CommitteeFileURL: "",
 		PresidentFileURL: "",
@@ -134,8 +134,8 @@ func runMassiveSeed(db *gorm.DB) {
 		PeriodID:         futurePeriodID,
 		AcademicYear:     2569,
 		Semester:         1,
-		PeriodStart:      time.Date(2026, 7, 13, 12, 37, 47, 0, time.UTC),
-		PeriodEnd:        time.Date(2026, 9, 13, 12, 37, 47, 0, time.UTC),
+		PeriodStart:      time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC),
+		PeriodEnd:        time.Date(2026, 11, 30, 23, 59, 59, 0, time.UTC),
 		CampusID:         1,
 		CommitteeFileURL: "",
 		PresidentFileURL: "",
@@ -279,7 +279,7 @@ func runMassiveSeed(db *gorm.DB) {
 	viceDeanUID := uuid.New()
 	deanUID := uuid.New()
 	committeeHeadUID := uuid.New()
-	presidentUID := uuid.New()
+	presidentUID := uuid.MustParse("39a0bd51-4ac6-4cdc-8f4e-bb535fe3298d")
 	adminUID := uuid.New()
 
 	// 7.1 STUDENT (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
@@ -301,6 +301,33 @@ func runMassiveSeed(db *gorm.DB) {
 		UserID:   headUID,
 		Username: "head_csci",
 		Email:    "anusit.srikhirin@gmail.com",
+		Prefix:   "ผศ.ดร.",
+		Fname:    "อนุสิทธิ์",
+		Lname:    "ศรีคิรินทร์",
+		RefType:  models.RefDepartment,
+		RefID:    "12001",
+		RoleID:   roleMap["DEPARTMENT_HEAD"],
+	})
+
+	// 7.2.1 DEPARTMENT_HEAD - Additional (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
+	db.Create(&models.User{
+		UserID:      studentUID,
+		Username:    "b6410500099",
+		Email:       "nannapat.pu@ku.th",
+		Prefix:      "นางสาว",
+		Fname:       "นันท์นภัส",
+		Lname:       "ภูริภัทรพันธุ์",
+		RefType:     models.RefDepartment,
+		RefID:       "12001",
+		RoleID:      roleMap["STUDENT"],
+		DateOfBirth: time.Date(2004, 1, 1, 0, 0, 0, 0, time.UTC),
+	})
+
+		// 7.2 DEPARTMENT_HEAD (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
+	db.Create(&models.User{
+		UserID:   headUID,
+		Username: "head_csci",
+		Email:    "nannapat16407@gmail.com",
 		Prefix:   "ผศ.ดร.",
 		Fname:    "อนุสิทธิ์",
 		Lname:    "ศรีคิรินทร์",
@@ -363,15 +390,16 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// 7.7 PRESIDENT (วิทยาเขตบางเขน - RefID: 10000)
 	db.Create(&models.User{
-		UserID:   presidentUID,
-		Username: "president",
-		Email:    "anusit.s@hwp.ac.th",
-		Prefix:   "ศ.ดร.",
-		Fname:    "อนุสิทธิ์",
-		Lname:    "เอชดับบลิวพี",
-		RefType:  models.RefCampus,
-		RefID:    "10000",
-		RoleID:   roleMap["PRESIDENT"],
+		UserID:      presidentUID,
+		Username:    "president",
+		Email:       "nannapat.puripat@gmail.com",
+		Prefix:      "ศ.ดร.",
+		Fname:       "อนุสิทธิ์",
+		Lname:       "เอชดับบลิวพี",
+		RefType:     models.RefCampus,
+		RefID:       "10000",
+		RoleID:      roleMap["PRESIDENT"],
+		DateOfBirth: time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC),
 	})
 
 	// 7.8 ADMIN (วิทยาเขตบางเขน - RefID: 10000)
