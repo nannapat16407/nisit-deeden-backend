@@ -285,9 +285,8 @@ func (r *RequestRepository) UpdatePresidentStatusByPeriod(ctx context.Context, p
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var requestIDs []uuid.UUID
 		if err := tx.Model(&models.Request{}).
-			Select("Request.request_id").
 			Joins(`JOIN "Award" a ON "Request".award_id = a.award_id AND "Request".campus_id = a.campus_id`).
-			Where("a.period_id = ? AND Request.status = ?", periodID, fromStatus).
+			Where(`a.period_id = ? AND "Request".status = ?`, periodID, fromStatus).
 			Pluck("request_id", &requestIDs).Error; err != nil {
 			return err
 		}

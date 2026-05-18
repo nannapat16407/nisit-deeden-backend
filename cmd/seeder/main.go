@@ -118,6 +118,8 @@ func runMassiveSeed(db *gorm.DB) {
 		IsActive:         false,
 	})
 
+	currentCommitteeFileURL := "http://localhost:9000/nisit-deeden-dev/periods/committee/committee-current-approval.pdf"
+
 	db.Create(&models.Period{
 		PeriodID:         currentPeriodID,
 		AcademicYear:     2568,
@@ -125,7 +127,7 @@ func runMassiveSeed(db *gorm.DB) {
 		PeriodStart:      time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC),
 		PeriodEnd:        time.Date(2026, 8, 31, 23, 59, 59, 0, time.UTC),
 		CampusID:         1,
-		CommitteeFileURL: "",
+		CommitteeFileURL: currentCommitteeFileURL,
 		PresidentFileURL: "",
 		IsActive:         true,
 	})
@@ -189,7 +191,7 @@ func runMassiveSeed(db *gorm.DB) {
 		case strings.Contains(name, "วิจัย"):
 			return "เกณฑ์การรับสมัคร: มีผลงานวิจัยหรือโครงงานวิจัยที่ชัดเจน พร้อมบทคัดย่อและหลักฐานการนำเสนอหรือตีพิมพ์ (ถ้ามี)"
 		case strings.Contains(name, "กิจกรรม"):
-			return "เกณฑ์การรับสมัคร: มีส่วนร่วมกิจกรรมนิสิตอย่างต่อเนื่อง และมีผลงานเชิงประจักษ์ด้านความเป็นผู้นำหรือการทำประโยชน์ต่อส่วนรวม"
+			return "เกณฑ์การรับสมัคร: มีส่วนร่วมกิจกรรมนิสิตอย่างต่อเนื่อง และมีผลงานเชิงประจักษ์ด้านความเป็นผู้นำหรือการทำประโยชน์ต่อส่วนร่วม"
 		case strings.Contains(name, "ผลการเรียน") || strings.Contains(name, "วิชาการ"):
 			return "เกณฑ์การรับสมัคร: มีผลการเรียนดีตามเกณฑ์ที่กำหนดของมหาวิทยาลัย และมีความประพฤติเหมาะสม"
 		default:
@@ -264,7 +266,7 @@ func runMassiveSeed(db *gorm.DB) {
 		CreatedAt:      now,
 		IsActive:       true,
 		Title:          "ประกาศรับสมัครนิสิตดีเด่น ปีการศึกษา 2568",
-		Description:    "คณะกรรมการพิจารณารางวัลนิสิตดีเด่น มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตบางเขน ขอเชิญนิสิตที่มีคุณสมบัติเหมาะสมสมัครเข้ารับการคัดเลือกนิสิตดีเด่น ปีการศึกษา 2568 โดยผู้สมัครต้องมีผลการเรียนและความประพฤติอยู่ในเกณฑ์ดี มีผลงานที่โดดเด่นด้านวิชาการ กิจกรรม หรือการสร้างประโยชน์ให้แก่มหาวิทยาลัยและสังคม พร้อมแนบเอกสารประกอบการสมัครให้ครบถ้วนภายในระยะเวลาที่กำหนด",
+		Description:    "คณะกรรมการพิจารณารางวัลนิสิตดีเด่น มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตบางเขน ขอเชิญนิสิตที่มีคุณสมบัติเหมาะสมสมัครเข้ารับการคัดเลือกนิสิตดีเด่น ปีการศึกษา 2568 โดยผู้สมัครต้องมีผลการเรียนและความประพฤติอยู่ในเกณฑ์ดี มีผลงานที่โดดเด่นด้านวิชาการ กิจกรรม หรือการสร้างประโยชน์ให้แก่มหาวิทยาลัยและสังคา พร้อมแนบเอกสารประกอบการสมัครให้ครบถ้วนภายในระยะเวลาที่กำหนด",
 		CampusID:       1,
 	})
 
@@ -274,7 +276,9 @@ func runMassiveSeed(db *gorm.DB) {
 
 	// กำหนด UUID ล่วงหน้าเพื่อใช้ในการอ้างอิง ApproveLog
 	studentUID := uuid.New()
+	student2UID := uuid.New()
 	headUID := uuid.New()
+	head2UID := uuid.New()
 	sdUID := uuid.New()
 	viceDeanUID := uuid.New()
 	deanUID := uuid.New()
@@ -282,8 +286,10 @@ func runMassiveSeed(db *gorm.DB) {
 	presidentUID := uuid.MustParse("39a0bd51-4ac6-4cdc-8f4e-bb535fe3298d")
 	adminUID := uuid.New()
 
+	log.Println("👤 Creating test users...")
+
 	// 7.1 STUDENT (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:      studentUID,
 		Username:    "b6410500000",
 		Email:       "anusit.sri@ku.th",
@@ -294,10 +300,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefID:       "12001",
 		RoleID:      roleMap["STUDENT"],
 		DateOfBirth: time.Date(2002, 1, 1, 0, 0, 0, 0, time.UTC),
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user anusit.sri@ku.th: %v", err)
+	} else {
+		log.Println("✅ Created user: anusit.sri@ku.th (STUDENT)")
+	}
 
 	// 7.2 DEPARTMENT_HEAD (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:   headUID,
 		Username: "head_csci",
 		Email:    "anusit.srikhirin@gmail.com",
@@ -307,11 +317,15 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefDepartment,
 		RefID:    "12001",
 		RoleID:   roleMap["DEPARTMENT_HEAD"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user anusit.srikhirin@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: anusit.srikhirin@gmail.com (DEPARTMENT_HEAD)")
+	}
 
-	// 7.2.1 DEPARTMENT_HEAD - Additional (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
-	db.Create(&models.User{
-		UserID:      studentUID,
+	// 7.2.1 STUDENT - nannapat.pu@ku.th (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
+	if err := db.Create(&models.User{
+		UserID:      student2UID,
 		Username:    "b6410500099",
 		Email:       "nannapat.pu@ku.th",
 		Prefix:      "นางสาว",
@@ -321,12 +335,16 @@ func runMassiveSeed(db *gorm.DB) {
 		RefID:       "12001",
 		RoleID:      roleMap["STUDENT"],
 		DateOfBirth: time.Date(2004, 1, 1, 0, 0, 0, 0, time.UTC),
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user nannapat.pu@ku.th: %v", err)
+	} else {
+		log.Println("✅ Created user: nannapat.pu@ku.th (STUDENT)")
+	}
 
-		// 7.2 DEPARTMENT_HEAD (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
-	db.Create(&models.User{
-		UserID:   headUID,
-		Username: "head_csci",
+	// 7.2.2 DEPARTMENT_HEAD - nannapat16407@gmail.com (ภาควิทยาการคอมพิวเตอร์ - RefID: 12001)
+	if err := db.Create(&models.User{
+		UserID:   head2UID,
+		Username: "head_csci_2",
 		Email:    "nannapat16407@gmail.com",
 		Prefix:   "ผศ.ดร.",
 		Fname:    "อนุสิทธิ์",
@@ -334,10 +352,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefDepartment,
 		RefID:    "12001",
 		RoleID:   roleMap["DEPARTMENT_HEAD"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user nannapat16407@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: nannapat16407@gmail.com (DEPARTMENT_HEAD)")
+	}
 
 	// 7.3 SD_STAFF (วิทยาเขตบางเขน - RefID: 10000)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:   sdUID,
 		Username: "sd_staff",
 		Email:    "lukiasa369@gmail.com",
@@ -347,10 +369,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefCampus,
 		RefID:    "10000",
 		RoleID:   roleMap["SD_STAFF"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user lukiasa369@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: lukiasa369@gmail.com (SD_STAFF)")
+	}
 
 	// 7.4 VICE_DEAN (คณะวิทยาศาสตร์ - RefID: 12000)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:   viceDeanUID,
 		Username: "vdean_sci",
 		Email:    "peekapoh@gmail.com",
@@ -360,10 +386,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefFaculty,
 		RefID:    "12000",
 		RoleID:   roleMap["VICE_DEAN"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user peekapoh@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: peekapoh@gmail.com (VICE_DEAN)")
+	}
 
 	// 7.5 DEAN (คณะวิทยาศาสตร์ - RefID: 12000)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:   deanUID,
 		Username: "dean_sci",
 		Email:    "peekapoh2@gmail.com",
@@ -373,10 +403,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefFaculty,
 		RefID:    "12000",
 		RoleID:   roleMap["DEAN"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user peekapoh2@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: peekapoh2@gmail.com (DEAN)")
+	}
 
 	// 7.6 COMMITTEE_HEAD (วิทยาเขตบางเขน - RefID: 10000)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:   committeeHeadUID,
 		Username: "committee_head",
 		Email:    "peekapoh9@gmail.com",
@@ -386,10 +420,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefCampus,
 		RefID:    "10000",
 		RoleID:   roleMap["COMMITTEE_HEAD"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user peekapoh9@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: peekapoh9@gmail.com (COMMITTEE_HEAD)")
+	}
 
 	// 7.7 PRESIDENT (วิทยาเขตบางเขน - RefID: 10000)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:      presidentUID,
 		Username:    "president",
 		Email:       "nannapat.puripat@gmail.com",
@@ -400,10 +438,14 @@ func runMassiveSeed(db *gorm.DB) {
 		RefID:       "10000",
 		RoleID:      roleMap["PRESIDENT"],
 		DateOfBirth: time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC),
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user nannapat.puripat@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: nannapat.puripat@gmail.com (PRESIDENT)")
+	}
 
 	// 7.8 ADMIN (วิทยาเขตบางเขน - RefID: 10000)
-	db.Create(&models.User{
+	if err := db.Create(&models.User{
 		UserID:   adminUID,
 		Username: "admin_main",
 		Email:    "ku.t3ch@gmail.com",
@@ -413,7 +455,11 @@ func runMassiveSeed(db *gorm.DB) {
 		RefType:  models.RefCampus,
 		RefID:    "10000",
 		RoleID:   roleMap["ADMIN"],
-	})
+	}).Error; err != nil {
+		log.Printf("❌ Failed to create user ku.t3ch@gmail.com: %v", err)
+	} else {
+		log.Println("✅ Created user: ku.t3ch@gmail.com (ADMIN)")
+	}
 
 	// 8. STAFF USERS (Heads per Dept - ภาคอื่นๆ)
 	deptHeadFirstNames := []string{"วิชัย", "อนุชา", "กฤษณา", "ธีรพงษ์", "มานิตย์"}
@@ -490,7 +536,7 @@ func runMassiveSeed(db *gorm.DB) {
 	log.Println("📋 Creating requests by period and required statuses...")
 
 	sampleFileURL := "http://localhost:9000/nisit-deeden-dev/samples/General-Request.pdf"
-	studentPool := append([]uuid.UUID{studentUID}, extraStudentIDs...)
+	studentPool := append([]uuid.UUID{studentUID, student2UID}, extraStudentIDs...)
 
 	// Helper: สร้าง Request + Attachment + ApproveLog โดยกำหนด createdAt ตรงกับ period
 	createRequest := func(owner uuid.UUID, awardID uuid.UUID, status models.RequestStatus, createdAt time.Time, logs []models.ApproveLog) uuid.UUID {
@@ -635,4 +681,4 @@ func runMassiveSeed(db *gorm.DB) {
 	}
 
 	log.Printf("✅ Seeded periods(4), awards(11), requests: past1 completed=10, past2 completed=10, current pending(each)=5, rejected(each)=1")
-} 
+}
